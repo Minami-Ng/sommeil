@@ -136,15 +136,33 @@ function instantsPossibles(date: DateLocale, heure: Heure, fuseau: string): numb
   return possibles.length > 0 ? possibles : [commeUTC - decalageAvant];
 }
 
-/** Décalage entre l'heure locale et l'heure universelle à un instant donné, en millisecondes. */
+const QUART_D_HEURE = 15 * MS_PAR_MINUTE;
+const decalagesConnus = new Map<string, number>();
+
+/**
+ * Décalage entre l'heure locale et l'heure universelle à un instant donné, en millisecondes.
+ * Le calcul est lent : on le garde en mémoire par quart d'heure, car les changements d'heure
+ * tombent toujours sur un quart d'heure rond.
+ */
 function decalage(instant: number, fuseau: string): number {
+  const quart = Math.floor(instant / QUART_D_HEURE);
+  const cle = `${fuseau} ${quart}`;
+  let connu = decalagesConnus.get(cle);
+  if (connu === undefined) {
+    connu = calculerDecalage(quart * QUART_D_HEURE, fuseau);
+    decalagesConnus.set(cle, connu);
+  }
+  return connu;
+}
+
+function calculerDecalage(instant: number, fuseau: string): number {
   const valeurs: Record<string, number> = {};
   for (const { type, value } of formateur(fuseau).formatToParts(instant)) {
     valeurs[type] = Number(value);
   }
   const { year, month, day, hour, minute, second } = valeurs;
   const local = Date.UTC(year!, month! - 1, day!, hour!, minute!, second!);
-  return local - Math.floor(instant / 1000) * 1000;
+  return local - instant;
 }
 
 const formateurs = new Map<string, Intl.DateTimeFormat>();

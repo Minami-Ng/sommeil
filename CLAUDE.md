@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 4 en cours : mise en ligne et installation sur iPhone.**
+**Étape 4 : app en ligne sur https://minami-ng.github.io/sommeil/. Installation et essais sur l'iPhone à confirmer par l'utilisateur avant l'étape 5.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -145,6 +145,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 
 ### Précisées pendant l'étape 4
 - **Mise en ligne** : chaque envoi (`git push`) sur `main` lance les tests, puis publie (`.github/workflows/mise-en-ligne.yml`). Si un test échoue, la version en ligne ne change pas. On travaille sur une branche et on ne fusionne dans `main` qu'avec l'accord de l'utilisateur.
+- **Machines de GitHub plus lentes** : garder chaque test nettement sous 5 secondes, sinon la mise en ligne est bloquée.
 - **Hors ligne** : `vite-plugin-pwa` garde tous les fichiers de l'app sur le téléphone.
 - **Mises à jour** : installées en silence, visibles au lancement suivant. Ne jamais recharger la page tout seul, pour ne pas perdre une saisie.
 - **Adresses relatives** (`base: './'`) : l'app marche quel que soit le nom du dépôt.
