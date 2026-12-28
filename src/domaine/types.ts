@@ -1,0 +1,74 @@
+// Modèle de données : à quoi ressemble une nuit enregistrée.
+// Aucune valeur calculée n'est stockée ici : les durées se recalculent toujours
+// à partir de la saisie, comme une vue SQL à partir d'une table.
+
+/** Date au format 'AAAA-MM-JJ'. */
+export type DateLocale = string;
+
+/** Heure affichée par l'horloge, au format 'HH:MM'. */
+export type Heure = string;
+
+export const CAUSES = ['rien', 'occupe', 'pas-sommeil', 'au-lit-sans-dormir', 'autre'] as const;
+export type Cause = (typeof CAUSES)[number];
+
+/**
+ * Facteurs de la veille. Partout, `null` veut dire « pas répondu »,
+ * ce qui est différent de « non » (comme NULL et FALSE en SQL).
+ */
+export interface Facteurs {
+  dernierCafe: Heure | 'aucun' | null;
+  alcool: boolean | null;
+  sport: Heure | 'aucun' | null;
+  ecranDerniereHeure: boolean | null;
+  /** 0 = pas de sieste. */
+  siesteMinutes: number | null;
+  /** Facteurs personnalisables : identifiant du facteur -> oui / non. */
+  personnalises: Record<string, boolean>;
+}
+
+interface NuitCommune {
+  /** Clé unique : la nuit appartient à la date du réveil. */
+  dateReveil: DateLocale;
+  /** Fuseau du téléphone au moment de la saisie, par exemple 'Europe/Paris'. */
+  fuseau: string;
+  /** Liste vide = pas répondu. */
+  causes: Cause[];
+  facteurs: Facteurs;
+  /** De 1 à 5. */
+  qualite: number | null;
+  note: string;
+}
+
+export interface NuitDormie extends NuitCommune {
+  type: 'dormie';
+  miseAuLit: Heure;
+  /** Heure où j'ai essayé de dormir : c'est le « coucher réel » du plan. */
+  essaiDormir: Heure;
+  minutesEndormissement: number;
+  nombreReveils: number;
+  minutesReveils: number;
+  reveilFinal: Heure;
+  sortieDuLit: Heure;
+}
+
+/** Nuit sans sommeil : un seul appui, aucune heure demandée. */
+export interface NuitBlanche extends NuitCommune {
+  type: 'blanche';
+}
+
+export type Nuit = NuitDormie | NuitBlanche;
+
+export interface Objectif {
+  /** Durée de sommeil visée, en minutes (450 = 7 h 30). */
+  dureeVisee: number;
+  /** Heure de lever à atteindre à terme. */
+  leverSouhaite: Heure;
+}
+
+/** Une étape du plan. Chaque changement ajoute une ligne, on n'écrase jamais l'ancienne. */
+export interface Cible {
+  /** Date de réveil de la première nuit concernée. */
+  depuis: DateLocale;
+  coucher: Heure;
+  lever: Heure;
+}

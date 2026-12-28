@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape en cours : 1 (plan proposé, en attente de validation). Ne rien coder avant.**
+**Étape 2 terminée, en attente de l'accord de l'utilisateur avant l'étape 3.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -25,10 +25,22 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - Les données fictives vivent dans une base séparée et ne sont jamais mélangées aux vraies.
 - Calculs, règles du plan et conseils : fonctions pures, sans React ni Dexie, testées.
 
-## Commandes (disponibles à partir de l'étape 2)
+## Commandes
 - `npm run dev` : ouvrir l'app sur le PC
 - `npm test` : lancer les tests
+- `npm run test:detail` : pareil, avec le nom de chaque test
+- `npm run types` : vérifier les types
 - `npm run build` : fabriquer la version à mettre en ligne
+
+## Organisation du code
+Tout est dans `src/domaine/`, sans lien avec l'affichage ni la base de données. Chaque fichier a son `.test.ts`.
+- `types.ts` : modèle de données (nuit, facteurs, objectif, cible)
+- `temps.ts` : dates, heures, fuseaux, changement d'heure
+- `calculs.ts` : durées, efficacité, retard, régularité
+- `causes.ts` : familles et répartition des causes
+- `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
+- `plan.ts` : règles du plan progressif
+- `fabrique.ts` : nuits fictives, pour les tests seulement
 
 ## Périmètre V1
 
@@ -88,17 +100,30 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - Le lever cible part du lever réel, puis avance par petits pas, une fois que le coucher a suivi.
 - Le temps passé au lit avant d'essayer de dormir est affiché à part et compté du côté « occupé ».
 
-### Proposées, à valider
+### Validées avec le plan (étape 1)
 - A. **Coucher réel = heure où j'ai essayé de dormir**, pour le plan et la régularité. La mise au lit sert au retard et au temps au lit.
 - B. **La cible ne recule jamais** : nouvelle cible = la plus tôt entre la cible actuelle et (coucher moyen réel - 15 min). Une réévaluation par semaine au plus.
-- C. **Coucher d'abord, lever ensuite** : l'app propose d'avancer le lever de 15 min seulement si coucher moyen réel + endormissement moyen + durée visée tient avant le nouveau lever, et si la règle 1 ne s'applique pas. L'utilisateur accepte ou refuse.
-- D. **Limite du coucher** : jamais plus tôt que lever souhaité - durée visée - endormissement moyen, ni plus de 30 min avant ce qu'exige le lever cible actuel.
+- C. **Coucher d'abord, lever ensuite** : l'app propose d'avancer le lever de 15 min seulement si coucher moyen réel + endormissement moyen + réveils moyens + durée visée tient avant le nouveau lever, et si la règle 1 ne s'applique pas. L'utilisateur accepte ou refuse.
+- D. **Limite du coucher** : jamais plus tôt que lever souhaité - durée visée - endormissement moyen - réveils moyens, ni plus de 30 min avant ce qu'exige le lever cible actuel.
 - E. **Moins de 4 nuits saisies sur 7 jours** : aucune conclusion, cible inchangée.
 - F. **Causes** : « occupé » = comportement ; « pas sommeil » et « au lit sans dormir » = endormissement. Une nuit peut compter dans les deux, donc le total peut dépasser 100 %.
 - G. **Heures** : stockées en heure locale avec le fuseau du téléphone ; durées calculées en temps réel écoulé, pour rester justes aux changements d'heure.
 - H. **Nuit blanche** : bouton « Je n'ai pas dormi ». Compte 0 h dans la durée, exclue de la moyenne d'endormissement.
 - I. **Quand consulter** : deux cases facultatives dans Réglages (ronflements ou pauses respiratoires, somnolence au volant). Nuit difficile = endormissement ou réveils de plus de 30 min.
 - J. **Cases du soir** : remises à zéro chaque jour, sans historique.
+
+### Précisées pendant l'étape 2
+- **Réveils nocturnes** : ajoutés au temps nécessaire (C et D), sinon le lever proposé pouvait rogner la durée visée.
+- **Garantie sur le sommeil** : le lever proposé laisse toujours au moins la durée visée. Elle ne protège pas une durée réelle supérieure à la durée visée.
+- **Palier** : une cible est gardée 7 nuits. La règle 1 s'applique tout de suite, sans attendre la fin du palier.
+- **Arrondi** : les heures conseillées sont arrondies à 5 minutes, les moyennes ne le sont pas.
+- **Écart-type** : division par n - 1, comme pandas. Écart de retard : mesuré sur l'horloge.
+- **Pas répondu** (`null`) est toujours distinct de « non », pour ne pas fausser la comparaison des facteurs.
+- **Historique des cibles** : chaque changement ajoute une ligne, pour comparer chaque nuit à la cible de ce jour-là.
+- **Changement d'heure** : une heure qui passe deux fois (octobre) est prise au plus près du réveil ; une heure qui n'existe pas (mars) est décalée d'une heure.
+
+### À trancher
+- Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.
 
 ## Étapes
 1. Questions, plan, CLAUDE.md

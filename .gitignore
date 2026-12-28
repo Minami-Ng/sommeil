@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+*.local
+
+# Données personnelles : aucun export de l'app ne doit entrer dans le dépôt
+*.csv
+sommeil-*.json
+exports/
