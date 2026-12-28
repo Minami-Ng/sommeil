@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 3 terminée, en attente de l'accord de l'utilisateur avant l'étape 4.**
+**Étape 4 en cours : mise en ligne et installation sur iPhone.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -142,6 +142,15 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **CSV** : virgule, nombres entiers, 1 / 0 pour oui / non, case vide = pas répondu.
 - **Facteurs personnalisables** : un nom corrigé garde ses réponses ; un champ vidé retire le facteur sans effacer ses réponses.
 - **Format de sauvegarde version 1** : si la structure change, l'import doit continuer à lire les anciens fichiers.
+
+### Précisées pendant l'étape 4
+- **Mise en ligne** : chaque envoi (`git push`) sur `main` lance les tests, puis publie (`.github/workflows/mise-en-ligne.yml`). Si un test échoue, la version en ligne ne change pas. On travaille sur une branche et on ne fusionne dans `main` qu'avec l'accord de l'utilisateur.
+- **Hors ligne** : `vite-plugin-pwa` garde tous les fichiers de l'app sur le téléphone.
+- **Mises à jour** : installées en silence, visibles au lancement suivant. Ne jamais recharger la page tout seul, pour ne pas perdre une saisie.
+- **Adresses relatives** (`base: './'`) : l'app marche quel que soit le nom du dépôt.
+- **Réglages lus à l'installation** : icône, nom et barre d'état ne changent sur l'iPhone qu'en réinstallant, ce qui efface les données. Sauvegarder avant.
+- **Navigateur intégré à Claude** : il refuse les service workers. Tester le hors-ligne dans Edge ou Chrome, avec `npm run build` puis `npx vite preview`.
+- **`npm audit`** : alertes modérées sur des outils de fabrication (glob, minimatch), absents de l'app livrée. Ne pas lancer `npm audit fix --force`.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.
