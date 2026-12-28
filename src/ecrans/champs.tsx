@@ -1,0 +1,115 @@
+// Les briques du formulaire : de gros boutons, un appui par réponse.
+
+import { useId, useState, type ReactNode } from 'react';
+import type { Heure } from '../domaine/types';
+
+export function Puce(props: { active: boolean; onClick: () => void; children: ReactNode; label?: string }) {
+  return (
+    <button type="button" className="puce" aria-pressed={props.active} aria-label={props.label} onClick={props.onClick}>
+      {props.children}
+    </button>
+  );
+}
+
+export function Groupe(props: { titre: string; id?: string; erreur?: string | undefined; children: ReactNode }) {
+  const idTitre = useId();
+  return (
+    <div className="groupe" id={props.id} role="group" aria-labelledby={idTitre}>
+      <h3 id={idTitre}>{props.titre}</h3>
+      <div className="puces">{props.children}</div>
+      {props.erreur && <p className="erreur">{props.erreur}</p>}
+    </div>
+  );
+}
+
+export function LigneHeure(props: {
+  titre: string;
+  valeur: Heure;
+  onChange: (h: Heure) => void;
+  erreur?: string | undefined;
+}) {
+  return (
+    <div>
+      <label className="ligne">
+        <span>{props.titre}</span>
+        <input type="time" value={props.valeur} onChange={(e) => props.onChange(e.target.value.slice(0, 5))} />
+      </label>
+      {props.erreur && <p className="erreur">{props.erreur}</p>}
+    </div>
+  );
+}
+
+/** Quelques valeurs en un appui, plus « Autre » pour un nombre précis. */
+export function ChoixNombre(props: {
+  titre: string;
+  id: string;
+  valeurs: readonly number[];
+  unite: string;
+  valeur: number | null;
+  onChange: (n: number | null) => void;
+  erreur?: string | undefined;
+}) {
+  const { valeurs, valeur, onChange, unite } = props;
+  const [saisieLibre, setSaisieLibre] = useState(valeur !== null && !valeurs.includes(valeur));
+  return (
+    <Groupe titre={props.titre} id={props.id} erreur={props.erreur}>
+      {valeurs.map((v) => (
+        <Puce
+          key={v}
+          active={!saisieLibre && valeur === v}
+          label={`${v} ${unite}`}
+          onClick={() => {
+            onChange(!saisieLibre && valeur === v ? null : v);
+            setSaisieLibre(false);
+          }}
+        >
+          {v}
+        </Puce>
+      ))}
+      <Puce
+        active={saisieLibre}
+        onClick={() => {
+          setSaisieLibre(!saisieLibre);
+          onChange(null);
+        }}
+      >
+        Autre
+      </Puce>
+      {saisieLibre && (
+        <label className="ligne">
+          <span>Nombre ({unite})</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            autoFocus
+            value={valeur ?? ''}
+            onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+          />
+        </label>
+      )}
+    </Groupe>
+  );
+}
+
+/** Non / Oui, avec un détail facultatif si oui. Un second appui retire la réponse. */
+export function OuiNon(props: {
+  titre: string;
+  valeur: boolean | null;
+  onChange: (v: boolean | null) => void;
+  children?: ReactNode;
+}) {
+  const { valeur, onChange } = props;
+  return (
+    <Groupe titre={props.titre}>
+      <Puce active={valeur === false} onClick={() => onChange(valeur === false ? null : false)}>
+        Non
+      </Puce>
+      <Puce active={valeur === true} onClick={() => onChange(valeur === true ? null : true)}>
+        Oui
+      </Puce>
+      {valeur === true && props.children}
+    </Groupe>
+  );
+}

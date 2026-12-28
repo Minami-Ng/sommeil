@@ -1,0 +1,39 @@
+import { ajouterJours } from '../domaine/temps';
+import type { Cause, DateLocale, Heure } from '../domaine/types';
+
+export const NOMS_CAUSES: Record<Cause, string> = {
+  rien: 'Rien',
+  occupe: 'Occupé',
+  'pas-sommeil': 'Pas sommeil',
+  'au-lit-sans-dormir': 'Au lit sans dormir',
+  autre: 'Autre',
+};
+
+/** 425 -> '7 h 05' ; 45 -> '45 min' */
+export function duree(minutes: number): string {
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`;
+}
+
+/** '07:30' -> '7 h 30' */
+export function heure(h: Heure): string {
+  return `${Number(h.slice(0, 2))} h ${h.slice(3)}`;
+}
+
+function formater(date: DateLocale, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+}
+
+export function dateLongue(date: DateLocale): string {
+  return formater(date, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Date du réveil -> { jours: 'Nuit de dimanche à lundi', dates: '27 déc. → 28 déc. 2026' } */
+export function nomDeLaNuit(dateReveil: DateLocale): { jours: string; dates: string } {
+  const veille = ajouterJours(dateReveil, -1);
+  return {
+    jours: `Nuit de ${formater(veille, { weekday: 'long' })} à ${formater(dateReveil, { weekday: 'long' })}`,
+    dates: `${formater(veille, { day: 'numeric', month: 'short' })} → ${formater(dateReveil, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+  };
+}

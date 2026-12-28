@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 2 terminée, en attente de l'accord de l'utilisateur avant l'étape 3.**
+**Étape 3 terminée, en attente de l'accord de l'utilisateur avant l'étape 4.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -33,14 +33,25 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `npm run build` : fabriquer la version à mettre en ligne
 
 ## Organisation du code
-Tout est dans `src/domaine/`, sans lien avec l'affichage ni la base de données. Chaque fichier a son `.test.ts`.
+`src/domaine/` : la logique, en fonctions pures testées, sans lien avec l'affichage ni la base.
 - `types.ts` : modèle de données (nuit, facteurs, objectif, cible)
 - `temps.ts` : dates, heures, fuseaux, changement d'heure
 - `calculs.ts` : durées, efficacité, retard, régularité
 - `causes.ts` : familles et répartition des causes
 - `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
 - `plan.ts` : règles du plan progressif
+- `habitudes.ts` : heures habituelles pour préremplir la saisie
+- `brouillon.ts` : état du formulaire du matin avant l'enregistrement
+- `facteurs.ts` : les 2 facteurs personnalisables
 - `fabrique.ts` : nuits fictives, pour les tests seulement
+
+`src/donnees/` : tout ce qui touche au stockage et aux fichiers.
+- `base.ts` : base Dexie `sommeil`, version 1 (tables `nuits` et `reglages`)
+- `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
+- `csv.ts` : export CSV
+- `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
+
+`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `format.ts` les textes.
 
 ## Périmètre V1
 
@@ -121,6 +132,16 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Pas répondu** (`null`) est toujours distinct de « non », pour ne pas fausser la comparaison des facteurs.
 - **Historique des cibles** : chaque changement ajoute une ligne, pour comparer chaque nuit à la cible de ce jour-là.
 - **Changement d'heure** : une heure qui passe deux fois (octobre) est prise au plus près du réveil ; une heure qui n'existe pas (mars) est décalée d'une heure.
+
+### Précisées pendant l'étape 3
+- **Seules réponses obligatoires** : endormissement et réveils, car le temps de sommeil en dépend. Elles ne sont jamais préremplies, pour ne pas valider une valeur sans y penser. Causes et qualité peuvent rester vides.
+- **Heures habituelles** : médiane des 14 dernières nuits, arrondie à 5 minutes.
+- **Heures liées** : changer la mise au lit décale l'heure d'essai du même écart, sauf si elle a été réglée à la main. Idem pour le réveil et la sortie du lit. Rien ne bouge en corrigeant une nuit déjà enregistrée.
+- **Import** : tout le fichier est vérifié avant de toucher aux données. Il remplace tout, sans fusion, et annonce les nuits qui seraient perdues.
+- **Rappel des 14 jours** : affiché sous le récapitulatif, jamais pendant la saisie.
+- **CSV** : virgule, nombres entiers, 1 / 0 pour oui / non, case vide = pas répondu.
+- **Facteurs personnalisables** : un nom corrigé garde ses réponses ; un champ vidé retire le facteur sans effacer ses réponses.
+- **Format de sauvegarde version 1** : si la structure change, l'import doit continuer à lire les anciens fichiers.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

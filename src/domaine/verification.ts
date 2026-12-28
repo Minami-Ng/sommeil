@@ -30,7 +30,7 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
     erreur('qualite', 'La qualité va de 1 à 5.');
   }
   if (nuit.causes.includes('rien') && nuit.causes.length > 1) {
-    erreur('causes', '« Rien » ne peut pas être combiné avec une autre réponse.');
+    erreur('causes', '« Rien » ne peut pas être combiné avec une autre réponse.');
   }
   for (const champ of ['dernierCafe', 'sport'] as const) {
     const valeur = nuit.facteurs[champ];
@@ -102,7 +102,7 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
       {
         gravite: 'a-verifier',
         champ: 'essaiDormir',
-        message: 'Cela fait plus de 14 heures de sommeil. Les heures sont-elles bonnes ?',
+        message: 'Cela fait plus de 14 heures de sommeil. Les heures sont-elles bonnes ?',
       },
     ];
   }

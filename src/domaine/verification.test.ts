@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { FACTEURS_VIDES, nuit, nuitBlanche } from './fabrique';
-import type { Nuit, NuitDormie } from './types';
+import { nuit, nuitBlanche } from './fabrique';
+import { FACTEURS_VIDES, type Nuit, type NuitDormie } from './types';
 import { estEnregistrable, verifierNuit } from './verification';
 
 const AUJOURDHUI = '2026-06-10';

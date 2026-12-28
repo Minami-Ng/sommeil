@@ -72,3 +72,29 @@ export interface Cible {
   coucher: Heure;
   lever: Heure;
 }
+
+export interface FacteurPersonnalise {
+  id: string;
+  nom: string;
+  /** Faux = retiré de la saisie. Ses anciennes réponses sont gardées. */
+  actif: boolean;
+}
+
+export interface Reglages {
+  facteursPersonnalises: FacteurPersonnalise[];
+  derniereSauvegarde: DateLocale | null;
+}
+
+export const REGLAGES_PAR_DEFAUT: Reglages = {
+  facteursPersonnalises: [],
+  derniereSauvegarde: null,
+};
+
+export const FACTEURS_VIDES: Facteurs = {
+  dernierCafe: null,
+  alcool: null,
+  sport: null,
+  ecranDerniereHeure: null,
+  siesteMinutes: null,
+  personnalises: {},
+};

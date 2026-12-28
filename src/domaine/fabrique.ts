@@ -1,16 +1,7 @@
 // Fabrique de nuits FICTIVES pour les tests. Aucune ne vient de vraies données.
 
 import { ajouterJours } from './temps';
-import type { DateLocale, Facteurs, NuitBlanche, NuitDormie } from './types';
-
-export const FACTEURS_VIDES: Facteurs = {
-  dernierCafe: null,
-  alcool: null,
-  sport: null,
-  ecranDerniereHeure: null,
-  siesteMinutes: null,
-  personnalises: {},
-};
+import { FACTEURS_VIDES, type DateLocale, type NuitBlanche, type NuitDormie } from './types';
 
 const COMMUN = {
   dateReveil: '2026-06-10',
