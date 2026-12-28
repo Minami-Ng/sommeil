@@ -1,0 +1,116 @@
+# Sommeil : app personnelle de suivi du sommeil
+
+PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
+La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
+
+**Étape en cours : 1 (plan proposé, en attente de validation). Ne rien coder avant.**
+
+## Façon de travailler
+- Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
+- Avancer étape par étape. À la fin de chacune : lancer les tests, dire comment vérifier soi-même, faire un commit, puis attendre l'accord.
+- Aucune fonction hors périmètre : noter l'idée dans IDEES.md.
+- Tenir à jour ce fichier : étape en cours, commandes, décisions.
+
+## Vie privée (le dépôt sera PUBLIC)
+- Aucune donnée personnelle dans le dépôt : ni nuits, ni horaires réels, ni exports, ni nom, ni e-mail, ni informations de santé. Cela vaut aussi pour ce fichier, les tests et les messages de commit.
+- Les horaires réels ne se saisissent que dans l'app, sur le téléphone.
+- Les commits utilisent une identité neutre, réglée pour ce dépôt seulement (`git config --local`). Ne pas la remplacer par l'identité globale.
+- Pas de compte, de serveur, de traceur, d'API ni de ressource chargée depuis un autre site (polices comprises).
+
+## Technique
+- React, TypeScript, Vite, Dexie (IndexedDB), Vitest. Nouvelle dépendance : seulement si elle est indispensable, et l'expliquer.
+- Hébergement : GitHub Pages. L'adresse ne doit plus changer après l'installation, car les données du navigateur sont liées à l'adresse.
+- Affichage `standalone`. Appeler `navigator.storage.persist()` à chaque lancement.
+- Dès l'étape 4, l'app contient de vraies données : tout changement de structure passe par une migration Dexie versionnée et testée, sans perte.
+- Les données fictives vivent dans une base séparée et ne sont jamais mélangées aux vraies.
+- Calculs, règles du plan et conseils : fonctions pures, sans React ni Dexie, testées.
+
+## Commandes (disponibles à partir de l'étape 2)
+- `npm run dev` : ouvrir l'app sur le PC
+- `npm test` : lancer les tests
+- `npm run build` : fabriquer la version à mettre en ligne
+
+## Périmètre V1
+
+### 1. Saisie du matin
+- Mise au lit, heure où j'ai essayé de dormir, minutes pour m'endormir, nombre et durée totale des réveils, réveil final, sortie du lit, qualité de 1 à 5, note facultative.
+- « Qu'est-ce qui a retardé ton sommeil ? », plusieurs choix : rien / occupé / pas sommeil / au lit sans dormir / autre.
+- Facteurs facultatifs : dernier café (heure), alcool, sport (heure), écran ou jeu dans la dernière heure, sieste (durée), 2 facteurs personnalisables.
+- Heures préremplies avec les valeurs habituelles. Nuit passée corrigeable, nuit sautée possible, jamais de message culpabilisant.
+
+### 2. Aujourd'hui
+- Durée de la dernière nuit, lever cible, coucher conseillé, une seule action pour ce soir.
+- Routine : fin des activités (-60 min), préparation (-30 min), lit. Délais modifiables.
+- 3 cases maximum, personnalisables. Par défaut : jeu ou retouche arrêtés, lumières baissées, téléphone hors du lit.
+- Aide pour créer une alarme récurrente sur iPhone (pas de notification).
+- « Je n'arrive pas à dormir » : écran très sombre, texte court, ni heure ni chronomètre, aucune saisie. Conseil : après un moment (environ 20 min, sans regarder l'heure), se lever, activité calme en lumière faible, revenir au lit quand la somnolence arrive.
+
+### 3. Tendances (7, 30, 90 jours)
+- Durée avec moyenne mobile sur 7 jours, plages coucher-lever, efficacité, répartition des causes, semaine / week-end.
+- Retard de mise au lit et endormissement affichés séparément.
+- Facteurs : comparaison seulement à partir de 10 nuits avec ET 10 nuits sans. Afficher le nombre de nuits et rappeler qu'un lien ne prouve pas une cause.
+
+### 4. Objectif et réglages
+- Lever cible, durée visée (7 h 30 par défaut), délais de la routine.
+- Export et import JSON (sauvegarde complète), export CSV, rappel de sauvegarde tous les 14 jours.
+
+### Hors périmètre
+Montre connectée, Apple Santé, notifications, enregistrement audio, IA, compte utilisateur, App Store.
+
+## Calculs
+- Temps au lit = sortie du lit - mise au lit
+- Temps de sommeil = réveil final - heure d'essai - endormissement - réveils nocturnes
+- Efficacité = temps de sommeil / temps au lit x 100
+- Régularité = écart-type des heures de coucher et de lever sur 7 jours, en minutes, avec une explication simple
+- Chaque nuit est rattachée à la date du réveil.
+- Cas à tester : coucher avant minuit, après minuit, à 4 h, changements d'heure été et hiver, nuit manquante, saisie incohérente, nuit blanche, deux causes de retard en même temps.
+
+## Règles du plan (dans l'ordre)
+1. Endormissement moyen > 30 min sur 7 jours : ne pas avancer le coucher. Conseiller d'aller au lit seulement quand la somnolence arrive.
+2. Sinon, si au moins 4 nuits sur 7 sont à 30 min ou moins de la cible : avancer de 15 min à partir du coucher moyen réel.
+3. Sinon, garder la même cible.
+
+Ne JAMAIS proposer de réduire le temps de sommeil.
+
+## Conseils et honnêteté
+- Tous les conseils dans un seul fichier, chacun avec une source médicale ou scientifique vérifiée en l'ouvrant. Ne jamais inventer une source.
+- Priorité : 1) lever régulier, 2) durée suffisante, 3) habitudes du soir.
+- Ni score global opaque, ni estimation du sommeil profond ou paradoxal, ni diagnostic.
+- Suggérer un médecin : difficultés au moins 3 nuits par semaine pendant 3 mois, pauses respiratoires ou ronflements importants, somnolence au volant.
+
+## Design
+Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, contrastes lisibles. Ni badges, ni séries à maintenir.
+
+## Décisions
+
+### Prises
+- Hébergement sur GitHub Pages, code public.
+- Le lever cible part du lever réel, puis avance par petits pas, une fois que le coucher a suivi.
+- Le temps passé au lit avant d'essayer de dormir est affiché à part et compté du côté « occupé ».
+
+### Proposées, à valider
+- A. **Coucher réel = heure où j'ai essayé de dormir**, pour le plan et la régularité. La mise au lit sert au retard et au temps au lit.
+- B. **La cible ne recule jamais** : nouvelle cible = la plus tôt entre la cible actuelle et (coucher moyen réel - 15 min). Une réévaluation par semaine au plus.
+- C. **Coucher d'abord, lever ensuite** : l'app propose d'avancer le lever de 15 min seulement si coucher moyen réel + endormissement moyen + durée visée tient avant le nouveau lever, et si la règle 1 ne s'applique pas. L'utilisateur accepte ou refuse.
+- D. **Limite du coucher** : jamais plus tôt que lever souhaité - durée visée - endormissement moyen, ni plus de 30 min avant ce qu'exige le lever cible actuel.
+- E. **Moins de 4 nuits saisies sur 7 jours** : aucune conclusion, cible inchangée.
+- F. **Causes** : « occupé » = comportement ; « pas sommeil » et « au lit sans dormir » = endormissement. Une nuit peut compter dans les deux, donc le total peut dépasser 100 %.
+- G. **Heures** : stockées en heure locale avec le fuseau du téléphone ; durées calculées en temps réel écoulé, pour rester justes aux changements d'heure.
+- H. **Nuit blanche** : bouton « Je n'ai pas dormi ». Compte 0 h dans la durée, exclue de la moyenne d'endormissement.
+- I. **Quand consulter** : deux cases facultatives dans Réglages (ronflements ou pauses respiratoires, somnolence au volant). Nuit difficile = endormissement ou réveils de plus de 30 min.
+- J. **Cases du soir** : remises à zéro chaque jour, sans historique.
+
+## Étapes
+1. Questions, plan, CLAUDE.md
+2. Modèle de données, calculs, règles du plan, tests
+3. Saisie du matin et sauvegarde
+4. Mise en ligne et installation sur iPhone
+5. Aujourd'hui, routine, « Je n'arrive pas à dormir », objectif
+6. Tendances, avec données fictives séparées
+7. Comparaison des facteurs et finitions
+
+## Terminé quand
+- Une nuit se saisit en moins de 60 secondes sur iPhone.
+- L'app s'ouvre et fonctionne en mode avion.
+- Export, effacement puis import restaurent toutes les données.
+- Tous les tests passent.
