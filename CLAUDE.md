@@ -104,6 +104,12 @@ Ne JAMAIS proposer de réduire le temps de sommeil.
 ## Design
 Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, contrastes lisibles. Ni badges, ni séries à maintenir.
 
+### Vocabulaire des écrans
+- Les quatre heures, toujours sous ces noms, y compris dans les messages d'erreur : **Mise au lit**, **Extinction des feux** (`essaiDormir`, l'heure où l'on a voulu dormir), **Réveil final**, **Sortie du lit**.
+- Libellés courts et de même forme (des noms, pas des phrases). Une aide sous le libellé seulement si l'on peut se tromper.
+- Tutoiement, jamais de reproche. Une erreur dit ce qui ne va pas, puis quoi faire.
+- « Coucher » est réservé au plan (coucher cible, coucher conseillé), qui se base sur l'extinction des feux.
+
 ## Décisions
 
 ### Prises

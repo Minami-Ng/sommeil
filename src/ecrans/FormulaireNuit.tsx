@@ -92,8 +92,8 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       {!b.pasDormi && (
         <>
           <section className="carte">
-            <LigneHeure titre="Au lit" valeur={b.heures.miseAuLit} onChange={heure('miseAuLit')} erreur={erreurDe('miseAuLit')} />
-            <LigneHeure titre="J'ai essayé de dormir" valeur={b.heures.essaiDormir} onChange={heure('essaiDormir')} erreur={erreurDe('essaiDormir')} />
+            <LigneHeure titre="Mise au lit" aide="Même avec le téléphone" valeur={b.heures.miseAuLit} onChange={heure('miseAuLit')} erreur={erreurDe('miseAuLit')} />
+            <LigneHeure titre="Extinction des feux" aide="Quand tu as voulu dormir" valeur={b.heures.essaiDormir} onChange={heure('essaiDormir')} erreur={erreurDe('essaiDormir')} />
             <LigneHeure titre="Réveil final" valeur={b.heures.reveilFinal} onChange={heure('reveilFinal')} erreur={erreurDe('reveilFinal')} />
             <LigneHeure titre="Sortie du lit" valeur={b.heures.sortieDuLit} onChange={heure('sortieDuLit')} erreur={erreurDe('sortieDuLit')} />
           </section>

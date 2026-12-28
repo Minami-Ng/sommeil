@@ -24,6 +24,8 @@ export function Groupe(props: { titre: string; id?: string; erreur?: string | un
 
 export function LigneHeure(props: {
   titre: string;
+  /** Précision courte, seulement si le titre peut prêter à confusion. */
+  aide?: string;
   valeur: Heure;
   onChange: (h: Heure) => void;
   erreur?: string | undefined;
@@ -31,7 +33,10 @@ export function LigneHeure(props: {
   return (
     <div>
       <label className="ligne">
-        <span>{props.titre}</span>
+        <span>
+          {props.titre}
+          {props.aide && <small>{props.aide}</small>}
+        </span>
         <input type="time" value={props.valeur} onChange={(e) => props.onChange(e.target.value.slice(0, 5))} />
       </label>
       {props.erreur && <p className="erreur">{props.erreur}</p>}

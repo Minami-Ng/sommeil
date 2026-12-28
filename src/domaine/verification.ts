@@ -68,21 +68,21 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
     problemes.push({
       gravite: 'erreur',
       champ: 'essaiDormir',
-      message: "L'heure où tu as essayé de dormir est avant ta mise au lit.",
+      message: "L'extinction des feux est avant la mise au lit. Vérifie ces deux heures.",
     });
   }
   if (dureeEnMinutes(essaiDormir, reveilFinal) > ECART_MAX_NUIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'reveilFinal',
-      message: "Le réveil final est avant l'heure où tu as essayé de dormir.",
+      message: "Le réveil final est avant l'extinction des feux. Vérifie ces deux heures.",
     });
   }
   if (dureeEnMinutes(reveilFinal, sortieDuLit) > ECART_MAX_AU_LIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'sortieDuLit',
-      message: 'La sortie du lit est avant le réveil final.',
+      message: 'La sortie du lit est avant le réveil final. Vérifie ces deux heures.',
     });
   }
   if (problemes.length > 0) return problemes;
