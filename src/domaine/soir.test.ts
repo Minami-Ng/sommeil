@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from './fabrique';
 import { actionDuSoir, ciblesAJour, cocher, heuresRoutine, jourDeVie, nommerCase, nuitEnCours, planDuSoir, renommerCases } from './soir';
 import { ajouterJours, ecartHoraire, enMinutes } from './temps';
-import { REGLAGES_PAR_DEFAUT, type Cible, type Nuit, type Reglages } from './types';
+import { REGLAGES_PAR_DEFAUT, type Cible, type Nuit, type NuitDormie, type Reglages } from './types';
 
 const JOUR = '2026-06-10';
 const DEMAIN = '2026-06-11';
@@ -180,6 +180,7 @@ describe('une seule action pour ce soir', () => {
   const r = reglages({ cibles: [cible('2026-06-08', '00:30', '08:30')] });
   const action = (nuits: Nuit[], regl = r) => actionDuSoir(nuits, planDuSoir(nuits, regl, JOUR), JOUR);
   const stable = { reveilFinal: '08:30', sortieDuLit: '08:30' };
+  const retard: Partial<NuitDormie> = { avantLit: ['videos'], plusTard: true };
   const irreguliers = ['06:00', '10:00', '06:00', '10:00', '06:00', '10:00', '06:00'];
 
   test('sans données : le lever régulier', () => {
@@ -188,12 +189,12 @@ describe('une seule action pour ce soir', () => {
   });
 
   test('l’endormissement long passe avant tout', () => {
-    const nuits = sept('00:30', { ...stable, minutesEndormissement: 50, causes: ['occupe'] });
+    const nuits = sept('00:30', { ...stable, minutesEndormissement: 50, ...retard });
     expect(action(nuits)).toBe('attendre-sommeil');
   });
 
   test('puis le lever irrégulier, avant les habitudes du soir', () => {
-    const nuits = sept('00:30', { causes: ['occupe'] }).map((n, i) => ({
+    const nuits = sept('00:30', retard).map((n, i) => ({
       ...n,
       reveilFinal: irreguliers[i]!,
       sortieDuLit: irreguliers[i]!,
@@ -202,12 +203,20 @@ describe('une seule action pour ce soir', () => {
   });
 
   test('puis le téléphone au lit, puis les activités, puis l’heure du coucher', () => {
-    expect(action(sept('00:30', { ...stable, miseAuLit: '23:50', causes: ['occupe'] }))).toBe('telephone-hors-du-lit');
-    expect(action(sept('00:30', { ...stable, causes: ['occupe'] }))).toBe('fin-des-activites');
-    expect(action(sept('00:30', { ...stable, causes: ['videos'] }))).toBe('fin-des-activites');
-    // « Éteins tes écrans » n'aiderait pas quelqu'un qui lit ou qui voit ses amis.
-    expect(action(sept('00:30', { ...stable, causes: ['lecture', 'proches'] }))).toBe('heure-du-coucher');
+    expect(action(sept('00:30', { ...stable, ...retard, miseAuLit: '23:50' }))).toBe('telephone-hors-du-lit');
+    expect(action(sept('00:30', { ...stable, ...retard }))).toBe('fin-des-activites');
+    expect(action(sept('00:30', { ...stable, causes: ['occupe'] }))).toBe('fin-des-activites'); // Anciennes nuits.
+    // « Éteins tes écrans » n'aiderait pas quelqu'un qui voit ses amis, ou qui éteint à l'heure voulue.
+    expect(action(sept('00:30', { ...stable, avantLit: ['proches'], plusTard: true }))).toBe('heure-du-coucher');
+    expect(action(sept('00:30', { ...stable, avantLit: ['videos'], plusTard: false }))).toBe('heure-du-coucher');
     expect(action(sept('00:30', stable))).toBe('heure-du-coucher');
+  });
+
+  test('longtemps au lit avec un livre : pas de conseil sur le téléphone', () => {
+    const auLit = { ...stable, miseAuLit: '23:50' };
+    expect(action(sept('00:30', { ...auLit, auLit: ['lecture'] }))).toBe('heure-du-coucher');
+    expect(action(sept('00:30', { ...auLit, auLit: ['lecture', 'reseaux'] }))).toBe('telephone-hors-du-lit');
+    expect(action(sept('00:30', auLit))).toBe('telephone-hors-du-lit'); // Pas répondu.
   });
 });
 

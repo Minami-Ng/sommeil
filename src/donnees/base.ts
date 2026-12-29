@@ -38,6 +38,15 @@ export class BaseSommeil extends Dexie {
         if (nuit.type === 'dormie') nuit.raisonsLever = [];
       }),
     );
+    // Questions neutres sur la soirée et le matin : « pas répondu » pour les nuits déjà notées.
+    // Les anciennes réponses (causes, raisonsLever, ecranDerniereHeure) restent à leur place.
+    this.version(4).upgrade((t) =>
+      t.table('nuits').toCollection().modify((nuit) => {
+        Object.assign(nuit, { noteeLe: null, avantLit: [], etats: [], obligation: null });
+        nuit.facteurs.inhabituel = null;
+        if (nuit.type === 'dormie') Object.assign(nuit, { auLit: [], plusTard: null, apresReveil: [] });
+      }),
+    );
   }
 }
 

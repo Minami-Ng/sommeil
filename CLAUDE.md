@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, puis raisons détaillées. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, puis activités du soir et du matin. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -38,7 +38,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `types.ts` : modèle de données (nuit, facteurs, objectif, cible)
 - `temps.ts` : dates, heures, fuseaux, changement d'heure
 - `calculs.ts` : durées, efficacité, retard, régularité
-- `causes.ts` : familles et comptage des raisons, le soir et au lever
+- `activites.ts` : ce qu'on fait avant le lit, au lit et au réveil, avec ou sans écran, et le comptage des réponses
 - `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
 - `plan.ts` : règles du plan progressif
 - `soir.ts` : ce que montre Aujourd'hui (soirée en cours, cible, routine, action du soir)
@@ -53,7 +53,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `fabrique.ts` : nuits fictives, pour les tests seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
-- `base.ts` : base Dexie `sommeil`, version 3 (tables `nuits` et `reglages`), avec ses migrations
+- `base.ts` : base Dexie `sommeil`, version 4 (tables `nuits` et `reglages`), avec ses migrations
 - `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
 - `csv.ts` : export CSV
 - `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
@@ -67,9 +67,9 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 ### 1. Saisie du matin
 - Mise au lit, heure où j'ai essayé de dormir, minutes pour m'endormir, nombre et durée totale des réveils, réveil final, sortie du lit, qualité de 1 à 5, note facultative.
-- « Qu'est-ce qui a retardé ton sommeil ? », plusieurs choix : rien / une activité (vidéos, réseaux, jeux, lecture…) / pas sommeil / du mal à m'endormir / autre.
-- « As-tu quitté ton lit plus tard que prévu ? » : non, ou oui et pourquoi.
-- Facteurs facultatifs : dernier café (heure), alcool, sport (heure), écran ou jeu dans la dernière heure, sieste (durée), 2 facteurs personnalisables.
+- Hier soir : activités dans l'heure avant le lit, activités au lit avant d'éteindre, état au moment de dormir (sommeil, pas sommeil, stress, inconfort), lumière éteinte plus tard que voulu ou non.
+- Ce matin : activités au lit après le réveil, obligation ou non, qualité.
+- Facteurs facultatifs : dernier café (heure), alcool, sport (heure), sieste (durée), nuit pas comme d'habitude, 2 facteurs personnalisables.
 - Heures préremplies avec les valeurs habituelles. Nuit passée corrigeable, nuit sautée possible, jamais de message culpabilisant.
 
 ### 2. Aujourd'hui
@@ -80,7 +80,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - « Je n'arrive pas à dormir » : écran très sombre, texte court, ni heure ni chronomètre, aucune saisie. Conseil : après un moment (environ 20 min, sans regarder l'heure), se lever, activité calme en lumière faible, revenir au lit quand la somnolence arrive.
 
 ### 3. Tendances (7, 30, 90 jours)
-- Durée avec moyenne mobile sur 7 jours, plages coucher-lever, efficacité, répartition des causes, semaine / week-end.
+- Durée avec moyenne mobile sur 7 jours, plages coucher-lever, efficacité, activités du soir et du matin, semaine / week-end.
 - Retard de mise au lit et endormissement affichés séparément.
 - Facteurs : comparaison seulement à partir de 10 nuits avec ET 10 nuits sans. Afficher le nombre de nuits et rappeler qu'un lien ne prouve pas une cause.
 
@@ -123,7 +123,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Ne plus écrire à l'écran** (ces mots restent dans le code et dans ce fichier) : routine → *avant de dormir* ; facteurs → *ma journée d'hier* ; cible → *coucher conseillé*, *lever conseillé* ; objectif → *mon but* ; saisie → *ma nuit* ; tendances → *mes stats* ; efficacité → *temps au lit passé à dormir* ; endormissement → *temps pour t'endormir* ; causes → *raisons* ; occupé → *je faisais autre chose* ; effacer → *supprimer*.
 - Un titre dit ce qu'on trouve dessous. Une aide sous une question seulement si l'on peut se tromper.
 - Tutoiement, jamais de reproche. Une erreur dit ce qui ne va pas, puis quoi faire.
-- Les questions du matin sont dans `QUESTIONS_FACTEURS`, les noms courts des stats dans `NOMS_FACTEURS` (`format.ts`).
+- Les noms des réponses et des facteurs sont tous dans `format.ts`.
 
 ## Décisions
 
@@ -138,7 +138,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - C. **Coucher d'abord, lever ensuite** : l'app propose d'avancer le lever de 15 min seulement si coucher moyen réel + endormissement moyen + réveils moyens + durée visée tient avant le nouveau lever, et si la règle 1 ne s'applique pas. L'utilisateur accepte ou refuse.
 - D. **Limite du coucher** : jamais plus tôt que lever souhaité - durée visée - endormissement moyen - réveils moyens, ni plus de 30 min avant ce qu'exige le lever cible actuel.
 - E. **Moins de 4 nuits saisies sur 7 jours** : aucune conclusion, cible inchangée.
-- F. **Causes** : « occupé » = comportement ; « pas sommeil » et « au lit sans dormir » = endormissement. Une nuit peut compter dans les deux, donc le total peut dépasser 100 %.
+- F. **Causes** (question remplacée le 29 décembre 2026, voir « Activités du soir et du matin ») : « occupé » = comportement ; « pas sommeil » et « au lit sans dormir » = endormissement. Une nuit peut compter dans les deux, donc le total peut dépasser 100 %.
 - G. **Heures** : stockées en heure locale avec le fuseau du téléphone ; durées calculées en temps réel écoulé, pour rester justes aux changements d'heure.
 - H. **Nuit blanche** : bouton « Je n'ai pas dormi ». Compte 0 h dans la durée, exclue de la moyenne d'endormissement.
 - I. **Quand consulter** : deux cases facultatives dans Réglages (ronflements ou pauses respiratoires, somnolence au volant). Nuit difficile = endormissement ou réveils de plus de 30 min.
@@ -180,7 +180,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Lever proposé** : accepté, il s'applique dès le lendemain et peut être annulé le jour même. Refusé, il n'est reproposé que 7 jours plus tard.
 - **Objectif repoussé par l'utilisateur** : le lever cible suit tout de suite, le coucher cible ne recule pas.
 - **Durée visée** : de 7 h à 9 h. Jamais moins de 7 h, le minimum recommandé aux adultes.
-- **Action du soir, dans l'ordre** : endormissement long (règle 1), lever irrégulier (écart-type de plus de 60 min), téléphone au lit (15 min ou plus en moyenne), occupé (2 nuits ou plus sur 7), sinon l'heure du coucher. Sans plan : le lever régulier.
+- **Action du soir, dans l'ordre** : endormissement long (règle 1), lever irrégulier (écart-type de plus de 60 min), écran au lit (15 min ou plus en moyenne ; pas répondu = on suppose un écran), écran et lumière éteinte plus tard que voulu (2 nuits ou plus sur 7), sinon l'heure du coucher. Sans plan : le lever régulier.
 - **« avant 0 h 35 », jamais « vers »** : ne pas pousser à se coucher plus tard.
 - **Écran de nuit** : son bouton passe en premier du coucher conseillé au lever cible. L'écran se ferme tout seul une fois la nuit finie. L'heure affichée par l'iPhone en haut de l'écran ne peut pas être masquée par une app web.
 - **Difficultés durables** : 3 nuits difficiles ou plus dans au moins 10 des 13 dernières semaines, dont une il y a environ 3 mois.
@@ -203,7 +203,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 ### Précisées pendant l'étape 7
 - **Comparaison des facteurs** : sur toutes les nuits, pas sur la période choisie (en 30 jours, on n'a presque jamais 10 nuits avec et 10 sans). Seulement les nuits dormies avec une réponse, et les facteurs encore actifs.
 - **Deux mesures seulement** : sommeil et endormissement. Chaque mesure ajoutée augmente le risque de fausse alerte.
-- **« Pas net »** : l'écart est sous 3 erreurs types, variation estimée sur les deux groupes réunis. Mesuré en distribuant les réponses au hasard : au moins une fausse alerte sur l'écran dans 5 à 8 % des cas, contre 1 fois sur 2 avec le seuil habituel de 2. Ne pas le baisser.
+- **« Pas net »** : l'écart est sous 3 erreurs types, variation estimée sur les deux groupes réunis. Mesuré en distribuant les réponses au hasard, avec 9 facteurs (18 comparaisons) : au moins une fausse alerte sur l'écran dans 4 à 7 % des cas, contre plus d'1 fois sur 2 avec le seuil habituel de 2. Ne pas le baisser, et mesurer à nouveau avant d'ajouter un facteur.
 - **Jamais de conseil tiré d'une comparaison** : elle montre un lien, pas une cause.
 - **Textes** : passer par `duree`, `heure`, `pourcent` et `nuitsNotees` (`format.ts`), qui gèrent les espaces insécables et le singulier.
 - **Gestes répétés** : ce qui ne dépend pas de la nuit choisie ne se recalcule pas quand le doigt glisse sur un graphique. Vérifié avec plus de 3 ans de nuits.
@@ -223,15 +223,23 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Menu** : un dessin et un mot, jamais un dessin seul.
 - **Conseils** : reformulés sans rien ajouter à ce que dit la source.
 
-### Raisons détaillées (après la V1)
-- **Pourquoi** : « Je faisais autre chose » ne disait pas quoi. La liste suit les activités les plus citées dans les enquêtes (téléphone, réseaux, vidéos, confort du lit, alarme repoussée).
-- **Les deux familles restent** : toutes les activités (`ACTIVITES`) comptent comme « occupé », les deux raisons `SANS_SOMMEIL` comme « endormissement ». Une nouvelle activité s'ajoute dans `types.ts` et `format.ts`, et dans `ECRANS` (`causes.ts`) si c'est un écran.
-- **`occupe` = « Autre activité »** : aussi la réponse des nuits notées avant la liste détaillée. Ne pas la supprimer.
-- **Noms courts** : deux ou trois choix par ligne sur 375 px, et toute la question sur un seul écran.
-- **Lever** (`raisonsLever`) : liste cachée tant qu'on n'a pas répondu « Oui ». « Non » s'enregistre `rien`. « Oui » sans raison ne s'enregistre pas : le temps entre Réveil et Debout le montre déjà. Pas de question pour une nuit blanche.
-- **Conseil « Éteins tes écrans »** : seulement après des activités sur écran (`retardeParUnEcran`), pas après un livre ou une soirée entre amis.
-- **CSV** : `cause_occupe` garde son sens (une activité, quelle qu'elle soit). S'ajoutent `cause_videos`, `cause_reseaux`… et `lever_…`.
-- **Base et sauvegarde version 3** : les anciennes nuits reçoivent une liste vide (« pas répondu »). Les fichiers de version 1 et 2 se restaurent toujours.
+### Activités du soir et du matin (après la V1)
+Remplace les « raisons détaillées » (« Qu'est-ce qui a retardé ton sommeil ? », « As-tu quitté ton lit plus tard que prévu ? »).
+- **Pourquoi** : demander la raison d'un retard ne note l'activité que les mauvais soirs. Sans les bons soirs, rien n'est comparable. On demande donc ce qui s'est passé, chaque jour, sans parler de retard.
+- **Avant le lit et au lit : deux questions.** On retarde d'abord le coucher, puis l'extinction ([Exelmans 2017](https://doi.org/10.1111/jsr.12510)), et les deux habitudes sont peu liées ([Magalhães 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7460337/)). Chez des 11-14 ans, l'écran au lit va avec moins de sommeil, pas l'écran d'avant ([Brosnan 2024](https://doi.org/10.1001/jamapediatrics.2024.2914)). Chez des adultes, le résultat dépend du lieu et de la durée ([Ellithorpe 2022](https://pubmed.ncbi.nlm.nih.gov/35137471/)). Les études se contredisent : ne rien promettre, laisser parler les nuits de l'utilisateur.
+- **État au moment de dormir** : les jours de stress, on s'endort plus lentement, surtout à cause des pensées ([Shaif 2025](https://doi.org/10.1111/jsr.70220)). Sans cette réponse, on accuserait l'écran à tort.
+- **Plus tard que voulu** : c'est la définition de la procrastination du coucher ([Kroese 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4062817/)).
+- **Obligation du matin** : le sommeil change beaucoup entre jours de travail et jours libres ([Roenneberg 2003](https://pubmed.ncbi.nlm.nih.gov/12568247/)). Le week-end ne suffit pas (vacances, jours fériés). Dans le CSV seulement.
+- **Lu seulement dans les résumés**, plus quelques extraits pour Magalhães. Ces sources justifient les questions, pas des conseils : pour un conseil, suivre la règle de `conseils.ts`.
+- **Pas de question sans objet** : la question « au lit » est cachée si la lumière s'est éteinte aussitôt, ou si l'on s'est levé aussitôt. La réponse « rien » se déduit alors des heures (`activitesAuLit`, `activitesApresReveil`) et ne s'enregistre pas.
+- **Durée au lit** : jamais demandée, elle se calcule avec les quatre heures.
+- **Écran** : `SUR_ECRAN` dans `types.ts`. « Travail, cours » n'y est pas, car on ne sait pas.
+- **`noteeLe`** : jour de la première saisie, enregistré tout seul. Une nuit notée des jours après est moins sûre.
+- **Nuit pas comme d'habitude** : hors des comparaisons, mais gardée dans toutes les autres stats.
+- **Ne plus changer les questions sans raison forte** : un an de données ne vaut que si la question reste la même. Ajouter un choix est possible, en changer le sens non.
+- **Anciennes réponses** (`causes`, `raisonsLever`, `ecranDerniereHeure`) : gardées dans les nuits, visibles dans le récapitulatif et dans `ancienne_question_…` du CSV. Jamais converties : elles ne disent pas si c'était avant le lit ou au lit.
+- **Base et sauvegarde version 4** : « pas répondu » aux nouvelles questions pour les anciennes nuits. Les fichiers de version 1 à 3 se restaurent toujours.
+- **Noms courts** : deux ou trois choix par ligne sur 375 px, une question par écran au plus. Nuit complète : 12 appuis, heures non comprises.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

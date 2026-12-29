@@ -5,6 +5,7 @@ import {
   changerHeure,
   enNuit,
   nouveauBrouillon,
+  tempsAuLitSansDormir,
 } from './brouillon';
 import { nuit, nuitBlanche, semaine } from './fabrique';
 import { heuresHabituelles } from './habitudes';
@@ -73,23 +74,47 @@ describe('enregistrement', () => {
 
   test('les réponses indispensables ne sont jamais préremplies', () => {
     expect(champsManquants(vide)).toEqual(['minutesEndormissement', 'nombreReveils']);
-    expect(enNuit(vide, '2026-06-10', PARIS)).toBeNull();
+    expect(enNuit(vide, '2026-06-10', PARIS, null)).toBeNull();
   });
 
   test('la durée des réveils n’est demandée que s’il y en a eu', () => {
     const sans = { ...vide, minutesEndormissement: 20, nombreReveils: 0, minutesReveils: 30 };
-    expect(enNuit(sans, '2026-06-10', PARIS)).toMatchObject({ nombreReveils: 0, minutesReveils: 0 });
+    expect(enNuit(sans, '2026-06-10', PARIS, null)).toMatchObject({ nombreReveils: 0, minutesReveils: 0 });
     expect(champsManquants({ ...sans, nombreReveils: 2, minutesReveils: null })).toEqual(['minutesReveils']);
   });
 
   test('nuit blanche : aucune heure demandée ni enregistrée', () => {
-    const n = enNuit({ ...vide, pasDormi: true, causes: ['occupe'], raisonsLever: ['reseaux'] }, '2026-06-10', PARIS);
-    expect(n).toEqual(nuitBlanche({ causes: ['occupe'] }));
+    const b = { ...vide, pasDormi: true, avantLit: ['jeux' as const], auLit: ['reseaux' as const], plusTard: true };
+    expect(enNuit(b, '2026-06-10', PARIS, '2026-06-10')).toEqual(nuitBlanche({ avantLit: ['jeux'], noteeLe: '2026-06-10' }));
+  });
+
+  test('une question cachée ne garde pas la réponse donnée avant de corriger l’heure', () => {
+    const rempli = { ...vide, minutesEndormissement: 20, nombreReveils: 0, auLit: ['videos' as const], apresReveil: ['reseaux' as const] };
+    expect(tempsAuLitSansDormir(rempli)).toEqual({ soir: true, matin: true });
+    expect(enNuit(rempli, '2026-06-10', PARIS, null)).toMatchObject({ auLit: ['videos'], apresReveil: ['reseaux'] });
+
+    const eteint = changerHeure(changerHeure(rempli, 'essaiDormir', '23:45'), 'sortieDuLit', '08:00');
+    expect(tempsAuLitSansDormir(eteint)).toEqual({ soir: false, matin: false });
+    expect(enNuit(eteint, '2026-06-10', PARIS, null)).toMatchObject({ auLit: [], apresReveil: [] });
   });
 
   test('ouvrir puis réenregistrer une nuit ne la change pas', () => {
-    for (const n of [nuit({ causes: ['videos'], raisonsLever: ['reseaux'], qualite: 3, note: 'bruit' }), nuitBlanche({ qualite: 1 })]) {
-      expect(enNuit(brouillonDepuis(n, HABITUDES), n.dateReveil, n.fuseau)).toEqual(n);
+    const complete = nuit({
+      noteeLe: '2026-06-12',
+      miseAuLit: '22:30',
+      sortieDuLit: '07:20',
+      avantLit: ['videos', 'travail'],
+      auLit: ['reseaux'],
+      etats: ['pas-sommeil', 'pensees'],
+      plusTard: true,
+      apresReveil: ['alarme-repoussee'],
+      obligation: false,
+      qualite: 3,
+      note: 'bruit',
+    });
+    const ancienne = nuit({ causes: ['videos'], raisonsLever: ['reseaux'] });
+    for (const n of [complete, ancienne, nuitBlanche({ qualite: 1, etats: ['gene'], obligation: true })]) {
+      expect(enNuit(brouillonDepuis(n, HABITUDES), n.dateReveil, n.fuseau, n.noteeLe)).toEqual(n);
     }
   });
 });

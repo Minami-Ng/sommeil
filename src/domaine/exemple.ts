@@ -5,13 +5,27 @@ import { cibleEnVigueur } from './plan';
 import { ciblesAJour } from './soir';
 import { ajouterJours, enHeure, enMinutes } from './temps';
 import { matinDeWeekend } from './tendances';
-import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Cause, type DateLocale, type Facteurs, type Nuit, type RaisonLever, type Reglages } from './types';
+import {
+  FACTEURS_VIDES,
+  REGLAGES_PAR_DEFAUT,
+  type ApresReveil,
+  type AuLit,
+  type AvantLit,
+  type DateLocale,
+  type Etat,
+  type Facteurs,
+  type Nuit,
+  type Reglages,
+} from './types';
 
 const JOURS = 97;
 const NUIT_BLANCHE = 52;
-/** Une raison répétée sort plus souvent au tirage. */
-const SOIRS: Cause[] = ['videos', 'videos', 'videos', 'reseaux', 'reseaux', 'jeux', 'jeux', 'messages', 'lecture', 'travail', 'proches'];
-const MATINS: RaisonLever[] = ['reseaux', 'reseaux', 'reseaux', 'bien-au-lit', 'bien-au-lit', 'videos', 'encore-sommeil', 'alarme-repoussee', 'messages'];
+/** Une réponse répétée sort plus souvent au tirage. */
+const SOIRS_CHARGES: AvantLit[] = ['videos', 'videos', 'videos', 'reseaux', 'reseaux', 'jeux', 'jeux', 'messages', 'creation', 'travail', 'proches'];
+const SOIRS_CALMES: AvantLit[] = ['videos', 'videos', 'lecture', 'lecture', 'ecoute', 'proches', 'proches', 'repas', 'douche', 'messages', 'rien'];
+const AU_LIT_LONGTEMPS: AuLit[] = ['reseaux', 'reseaux', 'reseaux', 'videos', 'videos', 'messages', 'lecture'];
+const AU_LIT_UN_PEU: AuLit[] = ['lecture', 'lecture', 'reseaux', 'messages', 'ecoute', 'rien'];
+const MATINS: ApresReveil[] = ['reseaux', 'reseaux', 'reseaux', 'bien-au-lit', 'bien-au-lit', 'videos', 'encore-sommeil', 'alarme-repoussee', 'messages'];
 
 /** Tirage pseudo-aléatoire : toujours la même suite, pour un exemple qui ne change pas. */
 function tirage(graine: number): () => number {
@@ -26,13 +40,13 @@ function tirage(graine: number): () => number {
 export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reglages } {
   const hasard = tirage(7);
   const hasardFacteurs = tirage(21); // À part : les facteurs peuvent changer sans déplacer les nuits.
-  const hasardRaisons = tirage(35); // À part aussi, pour la même raison.
-  const piocher = <T>(choix: readonly T[]) => choix[Math.floor(hasardRaisons() * choix.length)]!;
+  const hasardReponses = tirage(35); // À part aussi, pour la même raison.
+  const piocher = <T>(choix: readonly T[]) => choix[Math.floor(hasardReponses() * choix.length)]!;
   const entre = (min: number, max: number) => Math.round((min + hasard() * (max - min)) / 5) * 5;
   const nuits: Nuit[] = [];
   const reglages: Reglages = {
     ...REGLAGES_PAR_DEFAUT,
-    facteursPersonnalises: [{ id: 'lecture', nom: 'Lecture au lit', actif: true }],
+    facteursPersonnalises: [{ id: 'dehors', nom: 'Dehors en journée', actif: true }],
     objectif: { dureeVisee: 450, leverSouhaite: '07:00' },
   };
 
@@ -40,10 +54,9 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
     const dateReveil = ajouterJours(fin, i - JOURS + 1);
     const cible = cibleEnVigueur(reglages.cibles, dateReveil);
     const [oubliee, occupe, difficile] = [hasard() < 0.08, hasard() < 0.4, hasard() < 0.2];
-    const causes: Cause[] = [];
-    if (occupe) causes.push(...new Set([piocher(SOIRS), piocher(SOIRS)]));
-    if (difficile) causes.push(hasard() < 0.5 ? 'pas-sommeil' : 'au-lit-sans-dormir');
-    if (causes.length === 0) causes.push('rien');
+    const avantLit = occupe ? [...new Set([piocher(SOIRS_CHARGES), piocher(SOIRS_CHARGES)])] : [piocher(SOIRS_CALMES)];
+    const etats: Etat[] = difficile ? [hasard() < 0.6 ? 'pensees' : 'pas-sommeil'] : ['sommeil'];
+    if (!difficile && hasardReponses() < 0.1) etats.push('pensees');
 
     const weekend = matinDeWeekend(dateReveil);
     // Coucher en minutes après midi, pour rester positif de part et d'autre de minuit.
@@ -53,7 +66,7 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
     const sortie = enMinutes(cible?.lever ?? '08:00') + entre(-5, 15) + (weekend ? entre(25, 60) : 0);
     const nombreReveils = Math.floor(hasard() * 3);
 
-    // Lien inventé : café et écran sont plus fréquents les soirs difficiles ou occupés.
+    // Lien inventé : le café est plus fréquent les soirs difficiles.
     const arrive = (chance: number) => hasardFacteurs() < chance;
     const facteurs: Facteurs = arrive(0.1)
       ? FACTEURS_VIDES
@@ -61,15 +74,27 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
           dernierCafe: arrive(difficile ? 0.95 : 0.3) ? '16:00' : 'aucun',
           alcool: arrive(0.08),
           sport: arrive(0.3) ? '18:30' : 'aucun',
-          ecranDerniereHeure: arrive(occupe ? 0.9 : 0.35),
+          ecranDerniereHeure: null,
           siesteMinutes: arrive(0.05) ? 20 : 0,
-          personnalises: { lecture: arrive(0.5) },
+          inhabituel: arrive(0.03),
+          personnalises: { dehors: arrive(0.5) },
         };
 
-    const commun = { dateReveil, fuseau: 'Europe/Paris', causes, facteurs, note: '' };
+    const commun = {
+      dateReveil,
+      fuseau: 'Europe/Paris',
+      noteeLe: dateReveil,
+      avantLit,
+      etats,
+      obligation: !weekend,
+      causes: [],
+      facteurs,
+      note: '',
+    };
     if (i === NUIT_BLANCHE) {
       nuits.push({ ...commun, type: 'blanche', qualite: null });
     } else if (!oubliee || i === JOURS - 1) {
+      const reveil = sortie - entre(0, 15);
       nuits.push({
         ...commun,
         type: 'dormie',
@@ -78,9 +103,12 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
         minutesEndormissement: difficile ? entre(35, 60) : entre(5, 20),
         nombreReveils,
         minutesReveils: nombreReveils * entre(5, 10),
-        reveilFinal: enHeure(sortie - entre(0, 15)),
+        reveilFinal: enHeure(reveil),
         sortieDuLit: enHeure(sortie),
-        raisonsLever: hasardRaisons() < (weekend ? 0.8 : 0.4) ? [piocher(MATINS)] : ['rien'],
+        auLit: miseAuLit === extinction ? [] : [piocher(occupe ? AU_LIT_LONGTEMPS : AU_LIT_UN_PEU)],
+        plusTard: hasardReponses() < (occupe ? 0.85 : 0.1),
+        apresReveil: reveil === sortie ? [] : [piocher(MATINS)],
+        raisonsLever: [],
         qualite: difficile ? 2 : occupe ? 3 : 4,
       });
     }

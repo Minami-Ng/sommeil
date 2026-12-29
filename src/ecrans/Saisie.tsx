@@ -6,7 +6,7 @@ import { base } from '../donnees/base';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
 import { Loir } from './Loir';
-import { NOMS_CAUSES, NOMS_RAISONS_LEVER, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
+import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_CAUSES, NOMS_ETATS, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -104,6 +104,21 @@ function ChoixDeLaNuit(props: { date: DateLocale; aujourdhui: DateLocale; onChan
   );
 }
 
+/** Une réponse par ligne. Absent tant qu'on n'a pas répondu. */
+function Reponses<T extends string>({ titre, choix, noms }: { titre: string; choix: readonly T[]; noms: Record<T, string> }) {
+  if (choix.length === 0) return null;
+  return (
+    <>
+      <dt>{titre}</dt>
+      <dd>
+        {choix.map((c) => (
+          <div key={c}>{noms[c]}</div>
+        ))}
+      </dd>
+    </>
+  );
+}
+
 function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void }) {
   const [confirmer, setConfirmer] = useState(false);
   const taux = efficacite(nuit);
@@ -132,22 +147,13 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
                 <dd>{QUALITES[nuit.qualite - 1]}</dd>
               </>
             )}
-            {nuit.causes.length > 0 && (
-              <>
-                <dt>Retard le soir</dt>
-                <dd>{nuit.causes.includes('rien') ? 'Aucun' : nuit.causes.map((c) => <div key={c}>{NOMS_CAUSES[c]}</div>)}</dd>
-              </>
-            )}
-            {nuit.raisonsLever.length > 0 && (
-              <>
-                <dt>Retard le matin</dt>
-                <dd>
-                  {nuit.raisonsLever.includes('rien')
-                    ? 'Aucun'
-                    : nuit.raisonsLever.map((r) => <div key={r}>{NOMS_RAISONS_LEVER[r]}</div>)}
-                </dd>
-              </>
-            )}
+            <Reponses titre="Avant le lit" choix={nuit.avantLit} noms={NOMS_AVANT_LIT} />
+            <Reponses titre="Au lit, le soir" choix={nuit.auLit} noms={NOMS_AU_LIT} />
+            <Reponses titre="Ton état" choix={nuit.etats} noms={NOMS_ETATS} />
+            <Reponses titre="Au lit, le matin" choix={nuit.apresReveil} noms={NOMS_APRES_REVEIL} />
+            {/* Nuits notées avant les questions actuelles. */}
+            <Reponses titre="Retard le soir" choix={nuit.causes} noms={NOMS_CAUSES} />
+            <Reponses titre="Retard le matin" choix={nuit.raisonsLever} noms={{ ...NOMS_APRES_REVEIL, rien: 'Rien' }} />
           </dl>
           {taux !== null && (
             <p className="discret">

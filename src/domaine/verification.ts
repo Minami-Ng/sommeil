@@ -2,6 +2,7 @@
 // - 'erreur' : la nuit est impossible, elle fausserait les calculs.
 // - 'a-verifier' : la nuit est possible mais surprenante, on peut enregistrer quand même.
 
+import { etatContradictoire } from './activites';
 import { placerNuit, tempsDeSommeil } from './calculs';
 import { dateValide, dureeEnMinutes, fuseauValide, heureValide } from './temps';
 import type { DateLocale, Nuit, NuitDormie } from './types';
@@ -29,8 +30,15 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
   if (nuit.qualite !== null && !(entierPositif(nuit.qualite) && nuit.qualite >= 1 && nuit.qualite <= 5)) {
     erreur('qualite', 'La qualité va de 1 à 5.');
   }
-  const rienEtAutre = 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».';
-  if (nuit.causes.includes('rien') && nuit.causes.length > 1) erreur('causes', rienEtAutre);
+  // Impossible depuis le formulaire. Protège contre une sauvegarde modifiée à la main.
+  const rienTropAccompagne = (champ: string, reponses: readonly string[]) => {
+    if (reponses.includes('rien') && reponses.length > 1) {
+      erreur(champ, 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».');
+    }
+  };
+  rienTropAccompagne('avantLit', nuit.avantLit);
+  rienTropAccompagne('causes', nuit.causes);
+  if (etatContradictoire(nuit.etats)) erreur('etats', 'Choisis « J’avais sommeil » ou « Pas sommeil », pas les deux.');
   for (const champ of ['dernierCafe', 'sport'] as const) {
     const valeur = nuit.facteurs[champ];
     if (valeur !== null && valeur !== 'aucun' && !heureValide(valeur)) {
@@ -50,7 +58,7 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
     if (nuit.nombreReveils === 0 && nuit.minutesReveils > 0) {
       erreur('nombreReveils', 'Tu as noté des minutes sans dormir, mais aucun réveil.');
     }
-    if (nuit.raisonsLever.includes('rien') && nuit.raisonsLever.length > 1) erreur('raisonsLever', rienEtAutre);
+    for (const champ of ['auLit', 'apresReveil', 'raisonsLever'] as const) rienTropAccompagne(champ, nuit[champ]);
     // L'ordre des heures ne se vérifie que si chaque champ est déjà valide.
     if (problemes.length === 0) problemes.push(...verifierOrdre(nuit));
   }

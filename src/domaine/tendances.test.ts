@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { repartitionCauses, repartitionLever } from './causes';
+import { activitesApresReveil, activitesAuLit, compter } from './activites';
+import { estDormie } from './calculs';
 import { inventerExemple } from './exemple';
 import { nuit, nuitBlanche, semaine } from './fabrique';
 import { joursDeTendance, matinDeWeekend, periodeDeDepart, resumer } from './tendances';
@@ -94,8 +95,9 @@ describe('exemple inventé', () => {
     expect(jours.some((j) => j.nuit === null)).toBe(true);
     expect(jours.filter((j) => j.nuit?.type === 'blanche')).toHaveLength(1);
     expect(jours.every((j) => j.coucherCible !== null)).toBe(true);
-    expect(repartitionCauses(nuits).lesDeux).toBeGreaterThan(0);
-    expect(Object.values(repartitionLever(nuits).parRaison).filter((n) => n > 0).length).toBeGreaterThan(4);
+    const dormies = nuits.filter(estDormie);
+    const reponses = [nuits.map((n) => n.avantLit), dormies.map(activitesAuLit), nuits.map((n) => n.etats), dormies.map(activitesApresReveil)];
+    for (const r of reponses) expect(Object.keys(compter<string>(r).parReponse).length).toBeGreaterThan(2);
   });
 
   test('il respecte les règles du plan : le coucher cible ne recule jamais', () => {

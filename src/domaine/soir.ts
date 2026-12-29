@@ -4,7 +4,7 @@
 // Corriger la dernière nuit corrige donc aussi la cible, et recalculer deux fois ne change rien.
 
 import { NUITS_MINIMUM, estDormie, moyenne, nuitsDeLaPeriode, placerNuit, regularite } from './calculs';
-import { retardeParUnEcran } from './causes';
+import { ecranAuLit, retardeParUnEcran } from './activites';
 import type { IdConseil } from './conseils';
 import { cibleEnVigueur, cibleInitiale, evaluerPlan, type Decision } from './plan';
 import { MINUTES_PAR_JOUR, ajouterJours, dureeEnMinutes, ecartHoraire, enHeure, enMinutes, joursEntre } from './temps';
@@ -143,7 +143,7 @@ export function nommerCase(cases: readonly string[], index: number, saisie: stri
 
 /** Au-delà d'une heure d'écart-type sur 7 jours, le lever passe en premier. */
 const LEVER_IRREGULIER = 60;
-/** Temps moyen passé au lit avant d'essayer de dormir. */
+/** Temps moyen passé au lit avec un écran, avant d'essayer de dormir. */
 const LONGTEMPS_AU_LIT = 15;
 const NUITS_SUR_ECRAN = 2;
 
@@ -159,12 +159,17 @@ export function actionDuSoir(nuits: readonly Nuit[], plan: PlanDuSoir, jour: Dat
   if (reguliers && reguliers.lever > LEVER_IRREGULIER) return 'lever-regulier';
 
   const semaine = nuitsDeLaPeriode(nuits, jour, 7).filter(estDormie);
-  const avantEssai = moyenne(
-    semaine.map(placerNuit).map((n) => dureeEnMinutes(n.miseAuLit, n.essaiDormir)),
+  // Pas répondu : on suppose un écran. Ranger son téléphone n'aiderait pas quelqu'un qui lit au lit.
+  const ecran = moyenne(
+    semaine.map((n) => {
+      if (ecranAuLit(n) === false) return 0;
+      const { miseAuLit, essaiDormir } = placerNuit(n);
+      return dureeEnMinutes(miseAuLit, essaiDormir);
+    }),
   );
-  if (avantEssai !== null && avantEssai >= LONGTEMPS_AU_LIT) return 'telephone-hors-du-lit';
+  if (ecran !== null && ecran >= LONGTEMPS_AU_LIT) return 'telephone-hors-du-lit';
 
-  const surEcran = semaine.filter((n) => retardeParUnEcran(n.causes)).length;
+  const surEcran = semaine.filter(retardeParUnEcran).length;
   if (surEcran >= NUITS_SUR_ECRAN) return 'fin-des-activites';
   return 'heure-du-coucher';
 }

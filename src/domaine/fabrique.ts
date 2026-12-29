@@ -6,6 +6,10 @@ import { FACTEURS_VIDES, type DateLocale, type NuitBlanche, type NuitDormie } fr
 const COMMUN = {
   dateReveil: '2026-06-10',
   fuseau: 'Europe/Paris',
+  noteeLe: null,
+  avantLit: [],
+  etats: [],
+  obligation: null,
   causes: [],
   facteurs: FACTEURS_VIDES,
   qualite: null,
@@ -24,6 +28,9 @@ export function nuit(modifs: Partial<NuitDormie> = {}): NuitDormie {
     minutesReveils: 0,
     reveilFinal: '07:00',
     sortieDuLit: '07:00',
+    auLit: [],
+    plusTard: null,
+    apresReveil: [],
     raisonsLever: [],
     ...modifs,
   };

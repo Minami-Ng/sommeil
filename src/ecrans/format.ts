@@ -1,18 +1,54 @@
 import { ajouterJours } from '../domaine/temps';
 import type { FacteurFixe } from '../domaine/comparaison';
-import type { Cause, DateLocale, Heure, RaisonLever } from '../domaine/types';
+import type { ApresReveil, AuLit, AvantLit, Cause, DateLocale, Etat, Heure } from '../domaine/types';
 
 // Des noms courts : deux ou trois par ligne sur un téléphone, pour répondre sans faire défiler.
 
-/** Les mêmes mots le soir et le matin. */
+/** Les mêmes mots avant le lit, au lit et le matin. */
 const ACTIVITES_COMMUNES = {
   videos: 'YouTube, séries',
   reseaux: 'Scroll, réseaux',
   jeux: 'Jeux',
   messages: 'Messages',
-  lecture: 'Lecture',
+  lecture: 'Livre, BD',
 } as const;
 
+export const NOMS_AVANT_LIT: Record<AvantLit, string> = {
+  ...ACTIVITES_COMMUNES,
+  creation: 'Photo, montage',
+  ecoute: 'Musique, podcast',
+  proches: 'Amis, famille',
+  repas: 'Repas, snack',
+  douche: 'Douche, bain',
+  travail: 'Travail, cours',
+  autre: 'Autre chose',
+  rien: 'Rien de spécial',
+};
+
+export const NOMS_AU_LIT: Record<AuLit, string> = {
+  ...ACTIVITES_COMMUNES,
+  ecoute: 'Musique, podcast',
+  autre: 'Autre chose',
+  rien: 'Rien de spécial',
+};
+
+export const NOMS_ETATS: Record<Etat, string> = {
+  sommeil: "J'avais sommeil",
+  'pas-sommeil': 'Pas sommeil',
+  pensees: 'Stress, pensées',
+  gene: 'Bruit, inconfort',
+};
+
+export const NOMS_APRES_REVEIL: Record<ApresReveil, string> = {
+  rien: 'Debout tout de suite',
+  ...ACTIVITES_COMMUNES,
+  'alarme-repoussee': 'Alarme repoussée',
+  'encore-sommeil': 'Encore sommeil',
+  'bien-au-lit': 'Trop bien au lit',
+  autre: 'Autre chose',
+};
+
+/** Ancienne question : seulement pour relire les nuits notées avant le 29 décembre 2026. */
 export const NOMS_CAUSES: Record<Cause, string> = {
   rien: 'Rien',
   ...ACTIVITES_COMMUNES,
@@ -25,34 +61,27 @@ export const NOMS_CAUSES: Record<Cause, string> = {
   autre: 'Autre raison',
 };
 
-export const NOMS_RAISONS_LEVER: Record<RaisonLever, string> = {
-  rien: 'Pas de retard',
-  ...ACTIVITES_COMMUNES,
-  'encore-sommeil': 'Encore sommeil',
-  'alarme-repoussee': 'Alarme repoussée',
-  'bien-au-lit': 'Trop bien au lit',
-  autre: 'Autre raison',
-};
-
 /** De 1 à 5 dans les données. */
 export const QUALITES = ['Très mal', 'Mal', 'Moyen', 'Bien', 'Très bien'] as const;
 
 export const NOMS_FACTEURS: Record<FacteurFixe, string> = {
+  'ecran-avant-lit': 'Écran avant le lit',
+  'ecran-au-lit': 'Écran au lit',
+  pensees: 'Stress, pensées',
   cafe: 'Café',
   alcool: 'Alcool',
   sport: 'Sport',
-  ecran: 'Écran avant de dormir',
   sieste: 'Sieste',
 };
 
-/** Les mêmes, posés en questions le matin. */
-export const QUESTIONS_FACTEURS: Record<FacteurFixe, string> = {
+/** Ma journée d'hier, en questions. */
+export const QUESTIONS_FACTEURS = {
   cafe: 'As-tu bu du café ?',
   alcool: "As-tu bu de l'alcool ?",
   sport: 'As-tu fait du sport ?',
-  ecran: "Un écran ou un jeu dans l'heure avant de dormir ?",
   sieste: 'Combien de minutes de sieste ? (0 = aucune)',
-};
+  inhabituel: "Une nuit pas comme d'habitude ?",
+} as const;
 
 // Espaces insécables : « 7 h 05 » ne doit jamais être coupé en fin de ligne.
 

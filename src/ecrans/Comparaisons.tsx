@@ -19,8 +19,11 @@ export const Comparaisons = memo(function Comparaisons({ nuits, personnalises }:
   const pretes = comparaisons.length > enAttente.length;
   return (
     <section className="carte">
-      <h2>Tes journées et ton sommeil</h2>
-      <p className="discret">Dors-tu différemment après un café ou du sport ? On compare toutes tes nuits, depuis le début.</p>
+      <h2>Tes habitudes et ton sommeil</h2>
+      <p className="discret">
+        Dors-tu différemment après un café ou un écran au lit ? On compare toutes tes nuits depuis le début, sauf celles
+        « pas comme d'habitude ».
+      </p>
       {comparaisons.map(
         (c) =>
           c.mesures && (

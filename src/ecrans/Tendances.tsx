@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { regularite } from '../domaine/calculs';
-import { activiteDuMatin, famillesDeCauses, repartitionCauses, repartitionLever, type Comptage } from '../domaine/causes';
+import { activitesApresReveil, activitesAuLit, compter, ecranLeSoir, type Comptage } from '../domaine/activites';
+import { estDormie, regularite } from '../domaine/calculs';
 import { enHeure } from '../domaine/temps';
 import {
   PERIODES,
@@ -11,13 +11,13 @@ import {
   type JourDeTendance,
   type Periode,
 } from '../domaine/tendances';
-import type { Cause, DateLocale, Nuit } from '../domaine/types';
+import { ACTIVITES_DU_MATIN, type DateLocale, type Nuit } from '../domaine/types';
 import { effacerExemple, ouvrirExemple } from '../donnees/exemple';
 import type { Contenu } from '../donnees/sauvegarde';
 import { Puce } from './champs';
 import { Comparaisons } from './Comparaisons';
 import { Loir } from './Loir';
-import { NOMS_CAUSES, NOMS_RAISONS_LEVER, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
+import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_ETATS, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
 
 interface Props extends Contenu {
@@ -110,8 +110,9 @@ export function Tendances(props: Props) {
           <Sommeil {...vue} visee={reglages.objectif?.dureeVisee ?? null} />
           <Horaires {...vue} nuits={nuits} jour={jour} />
           <Retards {...vue} />
-          <Causes nuits={notees} />
-          <RaisonsDuLever nuits={notees} />
+          <Soirees nuits={notees} />
+          <Etats nuits={notees} />
+          <Matins nuits={notees} />
           <SemaineEtWeekend jours={jours} />
           <Efficacite {...vue} />
           <Chiffres jours={jours} />
@@ -337,75 +338,101 @@ function enAvance(minutes: number): string {
   return m < 0 ? `${duree(-m)} en avance` : duree(m);
 }
 
-function couleurDeCause(cause: Cause): string {
-  const { comportement, endormissement } = famillesDeCauses([cause]);
-  return comportement ? 'occupe' : endormissement ? 'endormissement' : 'neutre';
-}
-
-/** Une barre par raison notée, de la plus fréquente à la plus rare. */
-function BarresDeRaisons<T extends string>(props: {
+/** Une barre par réponse donnée, de la plus fréquente à la plus rare. */
+function BarresDeReponses<T extends string>(props: {
   comptage: Comptage<T>;
   noms: Record<T, string>;
-  couleur: (raison: T) => string;
+  couleur: (reponse: T) => string;
 }) {
-  const { parRaison } = props.comptage;
-  const lignes = (Object.keys(parRaison) as T[]).filter((r) => parRaison[r] > 0).sort((a, b) => parRaison[b] - parRaison[a]);
+  const lignes = (Object.entries(props.comptage.parReponse) as [T, number][]).sort((a, b) => b[1] - a[1]);
   return (
     <ul className="barres">
-      {lignes.map((r) => (
-        <li key={r}>
-          <span>{props.noms[r]}</span>
+      {lignes.map(([reponse, nombre]) => (
+        <li key={reponse}>
+          <span>{props.noms[reponse]}</span>
           <span className="piste">
-            <i className={props.couleur(r)} style={{ width: `${(parRaison[r] / parRaison[lignes[0]!]) * 100}%` }} />
+            <i className={props.couleur(reponse)} style={{ width: `${(nombre / lignes[0]![1]) * 100}%` }} />
           </span>
-          <b>{parRaison[r]}</b>
+          <b>{nombre}</b>
         </li>
       ))}
     </ul>
   );
 }
 
-function Causes({ nuits }: { nuits: Nuit[] }) {
-  const repartition = repartitionCauses(nuits);
-  const { nombreNuits, comportement, endormissement, lesDeux } = repartition;
+const activite = (reponse: string) => (reponse === 'rien' ? 'neutre' : 'occupe');
+
+/** Sur combien de nuits la réponse est « oui », parmi celles qui ont une réponse. */
+function partDeOui(reponses: readonly (boolean | null)[]): { oui: number; total: number } {
+  return { oui: reponses.filter((r) => r === true).length, total: reponses.filter((r) => r !== null).length };
+}
+
+// Ces trois cartes sont absentes tant que leur question n'a reçu aucune réponse : elles sont facultatives.
+
+function Soirees({ nuits }: { nuits: Nuit[] }) {
+  const avant = compter(nuits.map((n) => n.avantLit));
+  const auLit = compter(nuits.filter(estDormie).map(activitesAuLit));
+  const ecran = partDeOui(nuits.map(ecranLeSoir));
+  if (avant.nombreNuits === 0) return null;
   return (
     <section className="carte">
-      <h2>Tes raisons de dormir plus tard</h2>
-      {nombreNuits === 0 ? (
-        <p className="discret">Aucune raison notée sur cette période.</p>
-      ) : (
-        <>
-          <BarresDeRaisons comptage={repartition} noms={{ ...NOMS_CAUSES, rien: NOMS_RAISONS_LEVER.rien }} couleur={couleurDeCause} />
-          <Legende>
-            <Cle classe="occupe">tu faisais autre chose : {nuitsNotees(comportement)}</Cle>
-            <Cle classe="endormissement">le sommeil ne venait pas : {nuitsNotees(endormissement)}</Cle>
-          </Legende>
+      <h2>Ce que tu fais avant de dormir</h2>
+      {ecran.total > 0 && (
+        <p>
+          Un écran avant le lit ou au lit : <b>{ecran.oui}</b> fois sur {nuitsNotees(ecran.total)}.
+        </p>
+      )}
+      <div>
+        <h3>Dans l'heure avant d'aller au lit</h3>
+        <BarresDeReponses comptage={avant} noms={NOMS_AVANT_LIT} couleur={activite} />
+        <p className="discret">Sur {nuitsNotees(avant.nombreNuits)}. Une soirée peut avoir plusieurs réponses.</p>
+      </div>
+      {auLit.nombreNuits > 0 && (
+        <div>
+          <h3>Au lit, avant d'éteindre la lumière</h3>
+          <BarresDeReponses comptage={auLit} noms={NOMS_AU_LIT} couleur={activite} />
           <p className="discret">
-            Sur {nuitsNotees(nombreNuits)} avec une réponse. Une nuit peut avoir plusieurs raisons
-            {lesDeux > 0 && ` : ${lesDeux} ${lesDeux > 1 ? 'comptent' : 'compte'} dans les deux couleurs`}.
+            Sur {nuitsNotees(auLit.nombreNuits)}. « {NOMS_AU_LIT.rien} » compte aussi les soirs où tu as éteint tout de suite.
           </p>
-        </>
+        </div>
       )}
     </section>
   );
 }
 
-/** Absente tant que la question n'a reçu aucune réponse : elle est facultative. */
-function RaisonsDuLever({ nuits }: { nuits: Nuit[] }) {
-  const comptage = repartitionLever(nuits);
-  if (comptage.nombreNuits === 0) return null;
+function Etats({ nuits }: { nuits: Nuit[] }) {
+  const etats = compter(nuits.map((n) => n.etats));
+  const plusTard = partDeOui(nuits.map((n) => (estDormie(n) ? n.plusTard : null)));
+  if (etats.nombreNuits === 0 && plusTard.total === 0) return null;
   return (
     <section className="carte">
-      <h2>Tes raisons de te lever plus tard</h2>
-      <BarresDeRaisons
-        comptage={comptage}
-        noms={NOMS_RAISONS_LEVER}
-        couleur={(r) => (activiteDuMatin(r) ? 'occupe' : 'neutre')}
-      />
-      <Legende>
-        <Cle classe="occupe">tu faisais autre chose</Cle>
-      </Legende>
-      <p className="discret">Sur {nuitsNotees(comptage.nombreNuits)} avec une réponse. Un matin peut avoir plusieurs raisons.</p>
+      <h2>Au moment de dormir</h2>
+      {etats.nombreNuits > 0 && (
+        <div>
+          <h3>Comment tu étais</h3>
+          <BarresDeReponses comptage={etats} noms={NOMS_ETATS} couleur={(e) => (e === 'sommeil' ? 'neutre' : 'endormissement')} />
+          <p className="discret">Sur {nuitsNotees(etats.nombreNuits)}. En bleu, ce qui peut empêcher de s'endormir.</p>
+        </div>
+      )}
+      {plusTard.total > 0 && (
+        <p>
+          Lumière éteinte plus tard que tu voulais : <b>{plusTard.oui}</b> fois sur {nuitsNotees(plusTard.total)}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const DU_MATIN: readonly string[] = ACTIVITES_DU_MATIN;
+
+function Matins({ nuits }: { nuits: Nuit[] }) {
+  const matins = compter(nuits.filter(estDormie).map(activitesApresReveil));
+  if (matins.nombreNuits === 0) return null;
+  return (
+    <section className="carte">
+      <h2>Au lit après ton réveil</h2>
+      <BarresDeReponses comptage={matins} noms={NOMS_APRES_REVEIL} couleur={(r) => (DU_MATIN.includes(r) ? 'occupe' : 'neutre')} />
+      <p className="discret">Sur {nuitsNotees(matins.nombreNuits)}. Un matin peut avoir plusieurs réponses.</p>
     </section>
   );
 }

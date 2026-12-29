@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { comparerFacteurs } from './comparaison';
 import { inventerExemple } from './exemple';
 import { nuit, nuitBlanche } from './fabrique';
-import { FACTEURS_VIDES, type Facteurs, type Nuit } from './types';
+import { FACTEURS_VIDES, type Facteurs, type Nuit, type NuitDormie } from './types';
 
 /** Une nuit par valeur d'endormissement, toutes avec les mêmes facteurs. 23:00 -> 07:00 = 480 min. */
 const groupe = (facteurs: Partial<Facteurs>, endormissements: number[]): Nuit[] =>
@@ -37,6 +37,11 @@ describe('10 nuits avec ET 10 nuits sans', () => {
     const nuits = [...groupe({ alcool: true }, [20]), ...groupe({}, autour(20)), nuitBlanche({ facteurs })];
     expect(lire(nuits, 'alcool')).toMatchObject({ nuitsAvec: 1, nuitsSans: 0 });
   });
+
+  test('une nuit « pas comme d’habitude » ne compte dans aucun groupe', () => {
+    const nuits = [...groupe({ alcool: true, inhabituel: true }, [90]), ...groupe({ alcool: true, inhabituel: false }, [20])];
+    expect(lire(nuits, 'alcool')).toMatchObject({ nuitsAvec: 1, nuitsSans: 0 });
+  });
 });
 
 test('un petit écart n’est pas présenté comme net', () => {
@@ -54,16 +59,31 @@ test('facteur rare : 10 nuits très semblables ne suffisent pas à conclure', ()
   expect(lire([...avec, ...sans], 'alcool').mesures!.endormissement).toEqual({ avec: 30, sans: 20, net: false });
 });
 
-test('chaque facteur lit la bonne réponse', () => {
-  const oui = { dernierCafe: '15:00', alcool: true, sport: '18:00', ecranDerniereHeure: true, siesteMinutes: 20, personnalises: { p: true, q: true } };
-  const non = { dernierCafe: 'aucun', alcool: false, sport: 'aucun', ecranDerniereHeure: false, siesteMinutes: 0, personnalises: { p: false } };
+test('la soirée : chaque facteur lit la bonne réponse', () => {
+  const soiree = (modifs: Partial<NuitDormie>) => nuit({ miseAuLit: '22:30', ...modifs });
+  const nuits = [
+    soiree({ avantLit: ['videos'], auLit: ['lecture'], etats: ['pensees'] }),
+    soiree({ avantLit: ['proches'], auLit: ['reseaux'], etats: ['sommeil'] }),
+    nuit({ avantLit: ['jeux'] }), // Lumière éteinte aussitôt : pas d'écran au lit. État : pas répondu.
+    soiree({}),
+  ];
+  const compte = (id: string) => [lire(nuits, id).nuitsAvec, lire(nuits, id).nuitsSans];
+  expect(compte('ecran-avant-lit')).toEqual([2, 1]);
+  expect(compte('ecran-au-lit')).toEqual([1, 2]);
+  expect(compte('pensees')).toEqual([1, 1]);
+});
+
+test('la journée : chaque facteur lit la bonne réponse', () => {
+  const oui = { dernierCafe: '15:00', alcool: true, sport: '18:00', siesteMinutes: 20, personnalises: { p: true, q: true } };
+  const non = { dernierCafe: 'aucun', alcool: false, sport: 'aucun', siesteMinutes: 0, personnalises: { p: false } };
   const facteurs = [
     { id: 'p', nom: 'Lecture', actif: true },
     { id: 'q', nom: 'Retiré', actif: false },
   ];
   const nuits = [...groupe(oui, [10, 10]), ...groupe(non, [10])];
-  expect(comparerFacteurs(nuits, facteurs).map((c) => [c.id, c.nuitsAvec, c.nuitsSans])).toEqual(
-    ['cafe', 'alcool', 'sport', 'ecran', 'sieste', 'p'].map((id) => [id, 2, 1]),
+  const journee = comparerFacteurs(nuits, facteurs).slice(3);
+  expect(journee.map((c) => [c.id, c.nuitsAvec, c.nuitsSans])).toEqual(
+    ['cafe', 'alcool', 'sport', 'sieste', 'p'].map((id) => [id, 2, 1]),
   );
 });
 

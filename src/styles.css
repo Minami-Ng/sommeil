@@ -86,9 +86,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 .puce[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 600; }
 .puce.large { width: 100%; margin-top: 12px; }
 .puces .ligne, .puces > div { width: 100%; }
-.famille { color: var(--discret); font-size: 0.95rem; margin: 6px 0; }
-/* « Autre raison » n'appartient pas à la famille du dessus : un peu d'air le montre. */
-.puces > div[role='group']:not([aria-label]):last-child { margin-top: 8px; }
 
 .ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ligne small { display: block; color: var(--discret); font-size: 0.82rem; line-height: 1.3; }

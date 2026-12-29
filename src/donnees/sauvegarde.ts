@@ -2,10 +2,12 @@
 
 import { dateValide, heureValide, joursEntre } from '../domaine/temps';
 import {
+  APRES_REVEIL,
+  AU_LIT,
+  AVANT_LIT,
   CAUSES,
-  RAISONS_LEVER,
+  ETATS,
   REGLAGES_PAR_DEFAUT,
-  type Cause,
   type Cible,
   type DateLocale,
   type FacteurPersonnalise,
@@ -13,7 +15,6 @@ import {
   type Heure,
   type Nuit,
   type Objectif,
-  type RaisonLever,
   type Reglages,
 } from '../domaine/types';
 import { CASES_MAX } from '../domaine/soir';
@@ -22,10 +23,11 @@ import { estEnregistrable, verifierNuit } from '../domaine/verification';
 export const JOURS_ENTRE_SAUVEGARDES = 14;
 /**
  * Version 2 (étape 5) : objectif, plan, routine et signes.
- * Version 3 : raisons détaillées du soir, et raisons du lever. Les fichiers plus anciens restent lisibles.
+ * Version 3 : raisons détaillées du soir, et raisons du lever.
+ * Version 4 : questions neutres sur la soirée et le matin. Les fichiers plus anciens restent lisibles.
  */
-const VERSION = 3;
-const VERSIONS_LISIBLES: readonly unknown[] = [1, 2, VERSION];
+const VERSION = 4;
+const VERSIONS_LISIBLES: readonly unknown[] = [1, 2, 3, VERSION];
 
 export interface Contenu {
   nuits: Nuit[];
@@ -108,16 +110,36 @@ const estTexte = (x: unknown): x is string => typeof x === 'string';
 const estNombre = (x: unknown): x is number => typeof x === 'number';
 const nulOu = <T>(x: unknown, test: (x: unknown) => x is T): x is T | null => x === null || test(x);
 const estBooleen = (x: unknown): x is boolean => typeof x === 'boolean';
-const estCause = (x: unknown): x is Cause => CAUSES.includes(x as Cause);
-const estRaisonLever = (x: unknown): x is RaisonLever => RAISONS_LEVER.includes(x as RaisonLever);
+/** Une liste dont toutes les réponses existent dans l'app. */
+const estListeDe = <T extends string>(x: unknown, choix: readonly T[]): x is T[] =>
+  Array.isArray(x) && x.every((r) => choix.includes(r));
+
+/** Ce que l'app ne demandait pas encore à l'époque du fichier : « pas répondu ». */
+const AVANT_VERSION_3 = { raisonsLever: [] };
+const AVANT_VERSION_4 = {
+  noteeLe: null,
+  avantLit: [],
+  auLit: [],
+  etats: [],
+  plusTard: null,
+  apresReveil: [],
+  obligation: null,
+};
 
 function lireNuit(x: unknown, version: number): Nuit | null {
   if (!estObjet(x)) return null;
-  const { dateReveil, fuseau, causes, qualite, note } = x;
-  const facteurs = lireFacteurs(x.facteurs);
+  if (version < 3) x = { ...x, ...AVANT_VERSION_3 };
+  if (version < 4) x = { ...(x as object), ...AVANT_VERSION_4 };
+  return lireNuitAJour(x as Record<string, unknown>, version);
+}
+
+function lireNuitAJour(x: Record<string, unknown>, version: number): Nuit | null {
+  const { dateReveil, fuseau, noteeLe, avantLit, etats, obligation, causes, qualite, note } = x;
+  const facteurs = lireFacteurs(x.facteurs, version);
   if (!estTexte(dateReveil) || !estTexte(fuseau) || !estTexte(note) || !facteurs) return null;
-  if (!nulOu(qualite, estNombre) || !Array.isArray(causes) || !causes.every(estCause)) return null;
-  const commun = { dateReveil, fuseau, causes, facteurs, qualite, note };
+  if (!nulOu(noteeLe, estDate) || !nulOu(qualite, estNombre) || !nulOu(obligation, estBooleen)) return null;
+  if (!estListeDe(avantLit, AVANT_LIT) || !estListeDe(etats, ETATS) || !estListeDe(causes, CAUSES)) return null;
+  const commun = { dateReveil, fuseau, noteeLe, avantLit, etats, obligation, causes, facteurs, qualite, note };
   if (x.type === 'blanche') return { ...commun, type: 'blanche' };
   if (x.type !== 'dormie') return null;
 
@@ -125,8 +147,9 @@ function lireNuit(x: unknown, version: number): Nuit | null {
   const { minutesEndormissement, nombreReveils, minutesReveils } = x;
   if (!estTexte(miseAuLit) || !estTexte(essaiDormir)) return null;
   if (!estTexte(reveilFinal) || !estTexte(sortieDuLit)) return null;
-  const raisonsLever = version < 3 ? [] : x.raisonsLever;
-  if (!Array.isArray(raisonsLever) || !raisonsLever.every(estRaisonLever)) return null;
+  const { auLit, plusTard, apresReveil, raisonsLever } = x;
+  if (!estListeDe(auLit, AU_LIT) || !nulOu(plusTard, estBooleen)) return null;
+  if (!estListeDe(apresReveil, APRES_REVEIL) || !estListeDe(raisonsLever, APRES_REVEIL)) return null;
   if (!estNombre(minutesEndormissement) || !estNombre(nombreReveils) || !estNombre(minutesReveils)) return null;
   return {
     ...commun,
@@ -138,22 +161,28 @@ function lireNuit(x: unknown, version: number): Nuit | null {
     minutesReveils,
     reveilFinal,
     sortieDuLit,
+    auLit,
+    plusTard,
+    apresReveil,
     raisonsLever,
   };
 }
 
-function lireFacteurs(x: unknown): Facteurs | null {
+function lireFacteurs(x: unknown, version: number): Facteurs | null {
   if (!estObjet(x) || !estObjet(x.personnalises)) return null;
   const { dernierCafe, alcool, sport, ecranDerniereHeure, siesteMinutes, personnalises } = x;
   if (!nulOu(dernierCafe, estTexte) || !nulOu(sport, estTexte)) return null;
   if (!nulOu(alcool, estBooleen) || !nulOu(ecranDerniereHeure, estBooleen)) return null;
   if (!nulOu(siesteMinutes, estNombre) || !Object.values(personnalises).every(estBooleen)) return null;
+  const inhabituel = version < 4 ? null : x.inhabituel;
+  if (!nulOu(inhabituel, estBooleen)) return null;
   return {
     dernierCafe,
     alcool,
     sport,
     ecranDerniereHeure,
     siesteMinutes,
+    inhabituel,
     personnalises: personnalises as Record<string, boolean>,
   };
 }

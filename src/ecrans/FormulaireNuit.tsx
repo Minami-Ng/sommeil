@@ -5,48 +5,40 @@ import {
   changerHeure,
   enNuit,
   nouveauBrouillon,
+  tempsAuLitSansDormir,
   type Brouillon,
   type ChampHeure,
   type ChampManquant,
 } from '../domaine/brouillon';
-import { basculerRaison } from '../domaine/causes';
+import { basculer, basculerEtat } from '../domaine/activites';
 import { heuresHabituelles } from '../domaine/habitudes';
 import {
-  ACTIVITES,
   ACTIVITES_DU_MATIN,
+  AU_LIT,
+  AVANT_LIT,
+  ETATS,
   MAL_A_SE_LEVER,
-  SANS_SOMMEIL,
-  type Cause,
+  type ApresReveil,
+  type AuLit,
+  type AvantLit,
   type DateLocale,
   type Facteurs,
   type Nuit,
-  type RaisonLever,
   type Reglages,
 } from '../domaine/types';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 import { base } from '../donnees/base';
 import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
-import { NOMS_CAUSES, NOMS_RAISONS_LEVER, QUALITES, QUESTIONS_FACTEURS } from './format';
+import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_ETATS, QUALITES, QUESTIONS_FACTEURS } from './format';
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90] as const;
 const NOMBRE_REVEILS = [0, 1, 2, 3, 4, 5] as const;
 
-/** Les raisons, rangées par famille. Sans titre : celles qui n'appartiennent à aucune. */
-interface Famille<T> {
-  titre?: string;
-  choix: readonly T[];
-}
-const RAISONS_DU_SOIR: Famille<Cause>[] = [
-  { choix: ['rien'] },
-  { titre: 'Je faisais autre chose', choix: ACTIVITES },
-  { titre: 'Le sommeil ne venait pas', choix: SANS_SOMMEIL },
-  { choix: ['autre'] },
-];
-const RAISONS_DU_MATIN: Famille<RaisonLever>[] = [
-  { titre: 'Je faisais autre chose', choix: ACTIVITES_DU_MATIN },
-  { titre: "J'avais du mal à me lever", choix: MAL_A_SE_LEVER },
-  { choix: ['autre'] },
-];
+// « Rien » en dernier : on lit d'abord les activités. Pas de sous-titres, pour répondre sans faire défiler.
+const AVANT_LE_LIT: readonly AvantLit[] = [...AVANT_LIT.filter((a) => a !== 'rien'), 'rien'];
+const DANS_LE_LIT: readonly AuLit[] = [...AU_LIT.filter((a) => a !== 'rien'), 'rien'];
+/** Sans « rien » : la question n'est posée que si l'on est resté au lit. */
+const AU_REVEIL: readonly ApresReveil[] = [...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'];
 
 const MANQUANTS: Record<ChampManquant, string> = {
   minutesEndormissement: 'Choisis un nombre de minutes, même à peu près.',
@@ -77,7 +69,8 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
   // Une nuit corrigée garde le fuseau dans lequel elle a été dormie.
   const fuseau = nuit?.fuseau ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const manquants = champsManquants(b);
-  const resultat = enNuit(b, date, fuseau);
+  // Et le jour où elle a été notée la première fois.
+  const resultat = enNuit(b, date, fuseau, nuit ? nuit.noteeLe : aujourdhui);
   const problemes = resultat ? verifierNuit(resultat, aujourdhui) : [];
   const erreurDe = (champ: string): string | undefined => {
     if (essaye && manquants.includes(champ as ChampManquant)) return MANQUANTS[champ as ChampManquant];
@@ -85,6 +78,7 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
   };
   const aVerifier = problemes.find((p) => p.gravite === 'a-verifier');
   const bloque = !estEnregistrable(problemes);
+  const sansDormir = tempsAuLitSansDormir(b);
 
   const enregistrer = async () => {
     setEssaye(true);
@@ -166,10 +160,51 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       )}
 
       <section className="carte">
-        <Groupe titre="Qu'est-ce qui a retardé ton sommeil ?" aide="Plusieurs réponses possibles." erreur={erreurDe('causes')}>
-          <Raisons familles={RAISONS_DU_SOIR} noms={NOMS_CAUSES} valeur={b.causes} onChange={(causes) => changer({ causes })} />
+        <div>
+          <h2>Hier soir</h2>
+          <p className="discret">Réponds aussi après une bonne nuit : c'est en comparant qu'on apprend.</p>
+        </div>
+        <Groupe
+          titre={b.pasDormi ? 'Tu faisais quoi ?' : "Dans l'heure avant le lit, tu faisais quoi ?"}
+          aide="Plusieurs réponses possibles."
+          erreur={erreurDe('avantLit')}
+        >
+          <Choix choix={AVANT_LE_LIT} noms={NOMS_AVANT_LIT} valeur={b.avantLit} onChange={(avantLit) => changer({ avantLit })} />
         </Groupe>
-        {!b.pasDormi && <LeverTardif raisons={b.raisonsLever} onChange={(raisonsLever) => changer({ raisonsLever })} />}
+        {!b.pasDormi && sansDormir.soir && (
+          <Groupe titre="Et au lit, avant d'éteindre la lumière ?" erreur={erreurDe('auLit')}>
+            <Choix choix={DANS_LE_LIT} noms={NOMS_AU_LIT} valeur={b.auLit} onChange={(auLit) => changer({ auLit })} />
+          </Groupe>
+        )}
+        <Groupe titre="Au moment de dormir, tu étais comment ?" erreur={erreurDe('etats')}>
+          {ETATS.map((e) => (
+            <Puce key={e} active={b.etats.includes(e)} onClick={() => changer({ etats: basculerEtat(b.etats, e) })}>
+              {NOMS_ETATS[e]}
+            </Puce>
+          ))}
+        </Groupe>
+        {!b.pasDormi && (
+          <OuiNon
+            titre="As-tu éteint la lumière plus tard que tu voulais ?"
+            valeur={b.plusTard}
+            onChange={(plusTard) => changer({ plusTard })}
+          />
+        )}
+      </section>
+
+      <section className="carte">
+        <h2>Ce matin</h2>
+        {!b.pasDormi && sansDormir.matin && (
+          <Groupe titre="Au lit après ton réveil, tu faisais quoi ?" erreur={erreurDe('apresReveil')}>
+            <Choix choix={AU_REVEIL} noms={NOMS_APRES_REVEIL} valeur={b.apresReveil} onChange={(apresReveil) => changer({ apresReveil })} />
+          </Groupe>
+        )}
+        <OuiNon
+          titre="Devais-tu te lever pour quelque chose ?"
+          aide="Cours, travail, rendez-vous…"
+          valeur={b.obligation}
+          onChange={(obligation) => changer({ obligation })}
+        />
         <Groupe titre="Comment as-tu dormi ?" erreur={erreurDe('qualite')}>
           {QUALITES.map((nom, i) => (
             <Puce key={nom} active={b.qualite === i + 1} onClick={() => changer({ qualite: b.qualite === i + 1 ? null : i + 1 })}>
@@ -208,43 +243,18 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
   );
 }
 
-function Raisons<T extends string>(props: {
-  familles: readonly Famille<T>[];
+/** Plusieurs réponses possibles, un appui par réponse. */
+function Choix<T extends string>(props: {
+  choix: readonly T[];
   noms: Record<T, string>;
   valeur: readonly T[];
   onChange: (v: T[]) => void;
 }) {
-  const { valeur, onChange } = props;
-  return props.familles.map((f, i) => (
-    <div key={i} role="group" aria-label={f.titre}>
-      {f.titre && <p className="famille">{f.titre} :</p>}
-      <div className="puces">
-        {f.choix.map((c) => (
-          <Puce key={c} active={valeur.includes(c)} onClick={() => onChange(basculerRaison(valeur, c))}>
-            {props.noms[c]}
-          </Puce>
-        ))}
-      </div>
-    </div>
+  return props.choix.map((c) => (
+    <Puce key={c} active={props.valeur.includes(c)} onClick={() => props.onChange(basculer(props.valeur, c))}>
+      {props.noms[c]}
+    </Puce>
   ));
-}
-
-/** « Non » s'enregistre comme « rien ». « Oui » ouvre la liste, et seules les raisons choisies sont gardées. */
-function LeverTardif({ raisons, onChange }: { raisons: RaisonLever[]; onChange: (v: RaisonLever[]) => void }) {
-  const nonDit = raisons.length === 0;
-  const [ouvert, setOuvert] = useState(!nonDit && !raisons.includes('rien'));
-  return (
-    <OuiNon
-      titre="As-tu quitté ton lit plus tard que prévu ?"
-      valeur={ouvert ? true : nonDit ? null : false}
-      onChange={(v) => {
-        setOuvert(v === true);
-        onChange(v === false ? ['rien'] : []);
-      }}
-    >
-      <Raisons familles={RAISONS_DU_MATIN} noms={NOMS_RAISONS_LEVER} valeur={raisons} onChange={onChange} />
-    </OuiNon>
-  );
 }
 
 function FacteursDeLaVeille(props: {
@@ -269,11 +279,6 @@ function FacteursDeLaVeille(props: {
       <OuiNon titre={QUESTIONS_FACTEURS.sport} valeur={ouiNon(f.sport)} onChange={(v) => onChange({ sport: heureSi(v, props.sportHabituel) })}>
         <LigneHeure titre="À quelle heure ?" valeur={f.sport ?? ''} onChange={(h) => onChange({ sport: h })} erreur={erreurDe('sport')} />
       </OuiNon>
-      <OuiNon
-        titre={QUESTIONS_FACTEURS.ecran}
-        valeur={f.ecranDerniereHeure}
-        onChange={(ecranDerniereHeure) => onChange({ ecranDerniereHeure })}
-      />
       <ChoixNombre
         id="siesteMinutes"
         titre={QUESTIONS_FACTEURS.sieste}
@@ -296,6 +301,12 @@ function FacteursDeLaVeille(props: {
             }}
           />
         ))}
+      <OuiNon
+        titre={QUESTIONS_FACTEURS.inhabituel}
+        aide="Malade, en voyage, dans un autre lit… Elle ne comptera pas dans les comparaisons."
+        valeur={f.inhabituel}
+        onChange={(inhabituel) => onChange({ inhabituel })}
+      />
     </details>
   );
 }

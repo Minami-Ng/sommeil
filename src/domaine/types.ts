@@ -8,11 +8,50 @@ export type DateLocale = string;
 /** Heure affichée par l'horloge, au format 'HH:MM'. */
 export type Heure = string;
 
+// Les réponses à choix multiple. Retirer une valeur d'une liste rendrait illisibles
+// les nuits et les sauvegardes qui la contiennent.
+
+export const SUR_ECRAN = ['videos', 'reseaux', 'jeux', 'messages', 'creation'] as const;
+
+/** Dans l'heure avant d'aller au lit. `travail` peut se faire avec ou sans écran. */
+export const AVANT_LIT = [
+  'rien',
+  'videos',
+  'reseaux',
+  'jeux',
+  'messages',
+  'lecture',
+  'creation',
+  'ecoute',
+  'proches',
+  'repas',
+  'douche',
+  'travail',
+  'autre',
+] as const;
+export type AvantLit = (typeof AVANT_LIT)[number];
+
+/** Au lit, lumière encore allumée. */
+export const AU_LIT = ['rien', 'videos', 'reseaux', 'jeux', 'messages', 'lecture', 'ecoute', 'autre'] as const;
+export type AuLit = (typeof AU_LIT)[number];
+
+/** Au moment de vouloir dormir. `gene` = bruit, chaleur, douleur. */
+export const ETATS = ['sommeil', 'pas-sommeil', 'pensees', 'gene'] as const;
+export type Etat = (typeof ETATS)[number];
+
+export const ACTIVITES_DU_MATIN = ['videos', 'reseaux', 'jeux', 'messages', 'lecture'] as const;
+export const MAL_A_SE_LEVER = ['alarme-repoussee', 'encore-sommeil', 'bien-au-lit'] as const;
+
+/** Au lit après le dernier réveil. */
+export const APRES_REVEIL = ['rien', ...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'] as const;
+export type ApresReveil = (typeof APRES_REVEIL)[number];
+
 /**
- * Ce qu'on faisait au lieu de dormir. `occupe` = autre activité, ou activité non précisée :
- * c'était le seul choix jusqu'au 29 décembre 2026, les anciennes nuits l'ont gardé.
+ * ANCIENNE question, « Qu'est-ce qui a retardé ton sommeil ? », posée jusqu'au 29 décembre 2026.
+ * `occupe` = une activité non précisée. Gardée pour relire les nuits de cette époque.
  */
-export const ACTIVITES = [
+export const CAUSES = [
+  'rien',
   'videos',
   'reseaux',
   'jeux',
@@ -22,19 +61,11 @@ export const ACTIVITES = [
   'travail',
   'proches',
   'occupe',
+  'pas-sommeil',
+  'au-lit-sans-dormir',
+  'autre',
 ] as const;
-export const SANS_SOMMEIL = ['pas-sommeil', 'au-lit-sans-dormir'] as const;
-
-/** Ce qui a retardé le sommeil, le soir. */
-export const CAUSES = ['rien', ...ACTIVITES, ...SANS_SOMMEIL, 'autre'] as const;
 export type Cause = (typeof CAUSES)[number];
-
-export const ACTIVITES_DU_MATIN = ['videos', 'reseaux', 'jeux', 'messages', 'lecture'] as const;
-export const MAL_A_SE_LEVER = ['encore-sommeil', 'alarme-repoussee', 'bien-au-lit'] as const;
-
-/** Ce qui a retardé la sortie du lit, le matin. */
-export const RAISONS_LEVER = ['rien', ...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'] as const;
-export type RaisonLever = (typeof RAISONS_LEVER)[number];
 
 /**
  * Facteurs de la veille. Partout, `null` veut dire « pas répondu »,
@@ -44,9 +75,12 @@ export interface Facteurs {
   dernierCafe: Heure | 'aucun' | null;
   alcool: boolean | null;
   sport: Heure | 'aucun' | null;
+  /** ANCIENNE question : l'écran se déduit maintenant des activités (voir activites.ts). */
   ecranDerniereHeure: boolean | null;
   /** 0 = pas de sieste. */
   siesteMinutes: number | null;
+  /** Malade, en voyage, dans un autre lit : cette nuit est laissée hors des comparaisons. */
+  inhabituel: boolean | null;
   /** Facteurs personnalisables : identifiant du facteur -> oui / non. */
   personnalises: Record<string, boolean>;
 }
@@ -56,7 +90,14 @@ interface NuitCommune {
   dateReveil: DateLocale;
   /** Fuseau du téléphone au moment de la saisie, par exemple 'Europe/Paris'. */
   fuseau: string;
-  /** Liste vide = pas répondu. */
+  /** Jour où la nuit a été notée : plus on attend, moins le souvenir est sûr. `null` = inconnu. */
+  noteeLe: DateLocale | null;
+  /** Pour toutes les listes : vide = pas répondu, 'rien' = rien fait. */
+  avantLit: AvantLit[];
+  etats: Etat[];
+  /** Cours, travail ou rendez-vous ce matin-là. */
+  obligation: boolean | null;
+  /** ANCIENNE question, toujours vide pour les nouvelles nuits. */
   causes: Cause[];
   facteurs: Facteurs;
   /** De 1 à 5. */
@@ -74,8 +115,14 @@ export interface NuitDormie extends NuitCommune {
   minutesReveils: number;
   reveilFinal: Heure;
   sortieDuLit: Heure;
-  /** Liste vide = pas répondu. */
-  raisonsLever: RaisonLever[];
+  /** À lire avec `activitesAuLit`, qui répond « rien » si la lumière s'est éteinte aussitôt. */
+  auLit: AuLit[];
+  /** Lumière éteinte plus tard que voulu. */
+  plusTard: boolean | null;
+  /** À lire avec `activitesApresReveil`. */
+  apresReveil: ApresReveil[];
+  /** ANCIENNE question, « plus tard que prévu, pourquoi ? », toujours vide pour les nouvelles nuits. */
+  raisonsLever: ApresReveil[];
 }
 
 /** Nuit sans sommeil : un seul appui, aucune heure demandée. */
@@ -157,5 +204,6 @@ export const FACTEURS_VIDES: Facteurs = {
   sport: null,
   ecranDerniereHeure: null,
   siesteMinutes: null,
+  inhabituel: null,
   personnalises: {},
 };

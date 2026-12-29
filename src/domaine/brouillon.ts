@@ -5,13 +5,16 @@ import type { Habitudes } from './habitudes';
 import { MINUTES_PAR_JOUR, enHeure, enMinutes, heureValide } from './temps';
 import {
   FACTEURS_VIDES,
+  type ApresReveil,
+  type AuLit,
+  type AvantLit,
   type Cause,
   type DateLocale,
+  type Etat,
   type Facteurs,
   type Heure,
   type Nuit,
   type NuitDormie,
-  type RaisonLever,
 } from './types';
 
 export type ChampHeure = 'miseAuLit' | 'essaiDormir' | 'reveilFinal' | 'sortieDuLit';
@@ -29,8 +32,15 @@ export interface Brouillon {
   minutesEndormissement: number | null;
   nombreReveils: number | null;
   minutesReveils: number | null;
+  avantLit: AvantLit[];
+  auLit: AuLit[];
+  etats: Etat[];
+  plusTard: boolean | null;
+  apresReveil: ApresReveil[];
+  obligation: boolean | null;
+  /** Anciennes réponses : gardées telles quelles quand on corrige une vieille nuit. */
   causes: Cause[];
-  raisonsLever: RaisonLever[];
+  raisonsLever: ApresReveil[];
   facteurs: Facteurs;
   qualite: number | null;
   note: string;
@@ -47,6 +57,12 @@ export function nouveauBrouillon(habitudes: Habitudes): Brouillon {
     minutesEndormissement: null,
     nombreReveils: null,
     minutesReveils: null,
+    avantLit: [],
+    auLit: [],
+    etats: [],
+    plusTard: null,
+    apresReveil: [],
+    obligation: null,
     causes: [],
     raisonsLever: [],
     facteurs: FACTEURS_VIDES,
@@ -57,8 +73,8 @@ export function nouveauBrouillon(habitudes: Habitudes): Brouillon {
 
 /** Pour corriger une nuit déjà enregistrée : rien ne bouge tout seul. */
 export function brouillonDepuis(nuit: Nuit, habitudes: Habitudes): Brouillon {
-  const { causes, facteurs, qualite, note } = nuit;
-  const base = { ...nouveauBrouillon(habitudes), causes, facteurs, qualite, note };
+  const { avantLit, etats, obligation, causes, facteurs, qualite, note } = nuit;
+  const base = { ...nouveauBrouillon(habitudes), avantLit, etats, obligation, causes, facteurs, qualite, note };
   if (nuit.type === 'blanche') return { ...base, pasDormi: true };
   return {
     ...base,
@@ -73,7 +89,18 @@ export function brouillonDepuis(nuit: Nuit, habitudes: Habitudes): Brouillon {
     minutesEndormissement: nuit.minutesEndormissement,
     nombreReveils: nuit.nombreReveils,
     minutesReveils: nuit.minutesReveils,
+    auLit: nuit.auLit,
+    plusTard: nuit.plusTard,
+    apresReveil: nuit.apresReveil,
     raisonsLever: nuit.raisonsLever,
+  };
+}
+
+/** Sans temps au lit lumière allumée, ou sans temps au lit après le réveil, il n'y a rien à demander. */
+export function tempsAuLitSansDormir({ heures }: Brouillon): { soir: boolean; matin: boolean } {
+  return {
+    soir: heures.miseAuLit !== heures.essaiDormir,
+    matin: heures.reveilFinal !== heures.sortieDuLit,
   };
 }
 
@@ -105,17 +132,28 @@ export function champsManquants(b: Brouillon): ChampManquant[] {
 }
 
 /** Transforme le brouillon en nuit. `null` s'il manque une réponse indispensable. */
-export function enNuit(b: Brouillon, dateReveil: DateLocale, fuseau: string): Nuit | null {
+export function enNuit(
+  b: Brouillon,
+  dateReveil: DateLocale,
+  fuseau: string,
+  noteeLe: DateLocale | null,
+): Nuit | null {
   if (champsManquants(b).length > 0) return null;
   const commun = {
     dateReveil,
     fuseau,
+    noteeLe,
+    avantLit: b.avantLit,
+    etats: b.etats,
+    obligation: b.obligation,
     causes: b.causes,
     facteurs: b.facteurs,
     qualite: b.qualite,
     note: b.note.trim(),
   };
   if (b.pasDormi) return { ...commun, type: 'blanche' };
+  // Une question cachée ne garde pas de réponse donnée avant de corriger l'heure.
+  const { soir, matin } = tempsAuLitSansDormir(b);
   const nuit: NuitDormie = {
     ...commun,
     type: 'dormie',
@@ -123,6 +161,9 @@ export function enNuit(b: Brouillon, dateReveil: DateLocale, fuseau: string): Nu
     minutesEndormissement: b.minutesEndormissement!,
     nombreReveils: b.nombreReveils!,
     minutesReveils: b.nombreReveils === 0 ? 0 : b.minutesReveils!,
+    auLit: soir ? b.auLit : [],
+    plusTard: b.plusTard,
+    apresReveil: matin ? b.apresReveil : [],
     raisonsLever: b.raisonsLever,
   };
   return nuit;

@@ -11,7 +11,7 @@ describe('saisies acceptées', () => {
     ['nuit simple', nuit()],
     ['coucher à 4 h', nuit({ miseAuLit: '04:00', essaiDormir: '04:00', reveilFinal: '12:00', sortieDuLit: '12:30' })],
     ['deux heures de téléphone au lit', nuit({ miseAuLit: '23:00', essaiDormir: '01:00' })],
-    ['nuit blanche', nuitBlanche({ causes: ['occupe', 'pas-sommeil'] })],
+    ['nuit blanche', nuitBlanche({ avantLit: ['jeux', 'travail'], etats: ['pas-sommeil', 'pensees'] })],
   ])('%s', (_, n) => {
     expect(champs(n)).toEqual([]);
   });
@@ -30,8 +30,12 @@ describe('saisies incohérentes', () => {
     ['date future', { dateReveil: '2026-06-11' }, 'dateReveil'],
     ['date impossible', { dateReveil: '2026-02-30' }, 'dateReveil'],
     ['qualité hors échelle', { qualite: 6 }, 'qualite'],
-    ['« rien » avec une autre cause', { causes: ['rien', 'occupe'] }, 'causes'],
-    ['deux réponses contraires pour le lever', { raisonsLever: ['rien', 'reseaux'] }, 'raisonsLever'],
+    ['« rien » avec une activité, avant le lit', { avantLit: ['rien', 'videos'] }, 'avantLit'],
+    ['« rien » avec une activité, au lit', { auLit: ['videos', 'rien'] }, 'auLit'],
+    ['« rien » avec une activité, au réveil', { apresReveil: ['rien', 'reseaux'] }, 'apresReveil'],
+    ['sommeil et pas sommeil', { etats: ['sommeil', 'pas-sommeil'] }, 'etats'],
+    ['ancienne question du soir', { causes: ['rien', 'occupe'] }, 'causes'],
+    ['ancienne question du matin', { raisonsLever: ['rien', 'reseaux'] }, 'raisonsLever'],
     ['heure de café invalide', { facteurs: { ...FACTEURS_VIDES, dernierCafe: '16h' } }, 'dernierCafe'],
     ['fuseau inconnu', { fuseau: 'Europe/Nulle-Part' }, 'fuseau'],
   ])('%s', (_, modifs, champ) => {

@@ -2,7 +2,16 @@ import 'fake-indexeddb/auto';
 import { Dexie } from 'dexie';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from '../domaine/fabrique';
-import { CAUSES, FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Nuit, type Reglages } from '../domaine/types';
+import {
+  APRES_REVEIL,
+  AU_LIT,
+  AVANT_LIT,
+  ETATS,
+  FACTEURS_VIDES,
+  REGLAGES_PAR_DEFAUT,
+  type Nuit,
+  type Reglages,
+} from '../domaine/types';
 import {
   BaseSommeil,
   changerReglages,
@@ -19,20 +28,30 @@ import { ecrireSauvegarde, lireSauvegarde, rappelSauvegarde } from './sauvegarde
 const NUITS: Nuit[] = [
   ...semaine('2026-06-09', ['23:00', '00:30', '04:00'], { reveilFinal: '11:00', sortieDuLit: '11:10' }),
   nuit({
-    causes: ['videos', 'au-lit-sans-dormir'],
-    raisonsLever: ['reseaux', 'bien-au-lit'],
+    noteeLe: '2026-06-11',
+    miseAuLit: '22:40',
+    sortieDuLit: '07:25',
+    avantLit: ['videos', 'travail'],
+    auLit: ['reseaux'],
+    etats: ['pas-sommeil', 'pensees'],
+    plusTard: true,
+    apresReveil: ['reseaux', 'bien-au-lit'],
+    obligation: false,
     qualite: 2,
     note: 'Bruit, "voisins"\net chaleur é',
     facteurs: {
       dernierCafe: '16:30',
       alcool: false,
       sport: 'aucun',
-      ecranDerniereHeure: true,
+      ecranDerniereHeure: null,
       siesteMinutes: 0,
+      inhabituel: true,
       personnalises: { f1: true },
     },
   }),
-  nuitBlanche({ dateReveil: '2026-06-11', causes: ['pas-sommeil'] }),
+  nuitBlanche({ dateReveil: '2026-06-11', avantLit: ['jeux'], etats: ['gene'], obligation: true }),
+  // Une nuit d'avant les questions actuelles : ses réponses doivent traverser les sauvegardes.
+  nuit({ dateReveil: '2026-06-12', causes: ['videos', 'au-lit-sans-dormir'], raisonsLever: ['reseaux', 'bien-au-lit'] }),
 ];
 const REGLAGES: Reglages = {
   facteursPersonnalises: [{ id: 'f1', nom: 'Lecture', actif: true }],
@@ -48,14 +67,53 @@ const REGLAGES: Reglages = {
   casesFaites: { jour: '2026-06-10', cases: ['Volets fermés'] },
   signes: { respiration: false, somnolenceVolant: null },
 };
-/** Des nuits telles que l'app les enregistrait avant les raisons détaillées. */
-const NUITS_V2 = [
-  ...semaine('2026-06-09', ['23:00', '00:30'], { causes: ['occupe', 'pas-sommeil'], qualite: 3, note: 'bruit' }),
-  nuit({ causes: ['autre'] }),
-].map(({ raisonsLever: _absentes, ...n }) => n);
-const BLANCHE = nuitBlanche({ dateReveil: '2026-06-11', causes: ['occupe'] });
-/** Les mêmes après la mise à jour : seulement « pas répondu » en plus. */
-const NUITS_V2_A_JOUR = [...NUITS_V2.map((n) => ({ ...n, raisonsLever: [] })), BLANCHE];
+/** Des nuits telles que l'app les enregistrait, écrites en toutes lettres : ce passé ne change plus. */
+const commun = (dateReveil: string, version: number) => ({
+  dateReveil,
+  fuseau: 'Europe/Paris',
+  causes: version < 3 ? ['occupe', 'pas-sommeil'] : ['videos', 'au-lit-sans-dormir'],
+  facteurs: {
+    dernierCafe: '16:30',
+    alcool: false,
+    sport: 'aucun',
+    ecranDerniereHeure: true,
+    siesteMinutes: 0,
+    personnalises: { f1: true },
+  },
+  qualite: 3,
+  note: 'bruit',
+});
+const anciennesNuits = (version: number) => [
+  {
+    ...commun('2026-06-09', version),
+    type: 'dormie',
+    miseAuLit: '23:50',
+    essaiDormir: '00:30',
+    minutesEndormissement: 25,
+    nombreReveils: 1,
+    minutesReveils: 10,
+    reveilFinal: '08:00',
+    sortieDuLit: '08:20',
+    ...(version >= 3 && { raisonsLever: ['reseaux'] }),
+  },
+  { ...commun('2026-06-11', version), type: 'blanche' },
+];
+/** Les mêmes après la mise à jour : rien de perdu, et « pas répondu » aux nouvelles questions. */
+const aJour = (version: number) =>
+  anciennesNuits(version).map((n) => ({
+    ...n,
+    noteeLe: null,
+    avantLit: [],
+    etats: [],
+    obligation: null,
+    facteurs: { ...n.facteurs, inhabituel: null },
+    ...(n.type === 'dormie' && {
+      auLit: [],
+      plusTard: null,
+      apresReveil: [],
+      raisonsLever: version >= 3 ? ['reseaux'] : [],
+    }),
+  }));
 
 /** Ce que l'app enregistrait dans les réglages avant l'étape 5. */
 const REGLAGES_V1 = {
@@ -129,24 +187,26 @@ describe('mise à jour d’une ancienne base', () => {
   afterEach(() => Dexie.delete('ancienne'));
 
   /** Fabrique une base telle qu'une version publiée de l'app l'a laissée sur le téléphone. */
-  const ancienneBase = async (version: 1 | 2, reglages: object | null) => {
+  const ancienneBase = async (version: number, reglages: object | null) => {
     const ancienne = new Dexie('ancienne');
     ancienne.version(version).stores({ nuits: 'dateReveil', reglages: 'cle' });
-    await ancienne.table('nuits').bulkAdd([...NUITS_V2, BLANCHE]);
+    await ancienne.table('nuits').bulkAdd(anciennesNuits(version));
     if (reglages) await ancienne.table('reglages').add({ ...reglages, cle: 'principal' });
     ancienne.close();
   };
 
-  test.each<[1 | 2, object | null, Reglages]>([
+  test.each<[number, object | null, Reglages]>([
     [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
     [1, null, REGLAGES_PAR_DEFAUT],
     [2, REGLAGES, REGLAGES],
     [2, null, REGLAGES_PAR_DEFAUT],
+    [3, REGLAGES, REGLAGES],
+    [3, null, REGLAGES_PAR_DEFAUT],
   ])('depuis la version %i : aucune nuit ni aucun réglage perdu', async (version, avant, apres) => {
     await ancienneBase(version, avant);
     const b = new BaseSommeil('ancienne');
-    expect(await lireTout(b)).toEqual({ nuits: NUITS_V2_A_JOUR, reglages: apres });
-    expect(b.verno).toBe(3);
+    expect(await lireTout(b)).toEqual({ nuits: aJour(version), reglages: apres });
+    expect(b.verno).toBe(4);
     b.close();
   });
 
@@ -154,20 +214,21 @@ describe('mise à jour d’une ancienne base', () => {
     await ancienneBase(1, REGLAGES_V1);
     const b = new BaseSommeil('ancienne');
     await changerReglages({ casesDuSoir: [] }, b);
-    await b.nuits.put(nuit({ raisonsLever: ['reseaux'] }));
+    await b.nuits.put(nuit({ avantLit: ['reseaux'] }));
     b.close();
     const encore = new BaseSommeil('ancienne');
     expect((await lireReglages(encore)).casesDuSoir).toEqual([]);
-    expect(await encore.nuits.get('2026-06-10')).toEqual(nuit({ raisonsLever: ['reseaux'] }));
+    expect(await encore.nuits.get('2026-06-10')).toEqual(nuit({ avantLit: ['reseaux'] }));
     encore.close();
   });
 
   test.each<[number, object, Reglages]>([
     [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
     [2, REGLAGES, REGLAGES],
+    [3, REGLAGES, REGLAGES],
   ])('un fichier de sauvegarde de version %i se restaure', (version, avant, reglages) => {
-    const fichier = { application: 'sommeil', version, exporteLe: '2026-06-11', nuits: [...NUITS_V2, BLANCHE], reglages: avant };
-    expect(lireSauvegarde(JSON.stringify(fichier))).toEqual({ ok: true, contenu: { nuits: NUITS_V2_A_JOUR, reglages } });
+    const fichier = { application: 'sommeil', version, exporteLe: '2026-06-11', nuits: anciennesNuits(version), reglages: avant };
+    expect(lireSauvegarde(JSON.stringify(fichier))).toEqual({ ok: true, contenu: { nuits: aJour(version), reglages } });
   });
 });
 
@@ -219,8 +280,15 @@ describe('fichiers refusés', () => {
     ['mauvais type', avec({ nuits: [{ ...nuit(), minutesEndormissement: '15' }] })],
     ['nuit impossible', avec({ nuits: [nuit({ minutesEndormissement: 900 })] })],
     ['cause inconnue', avec({ nuits: [{ ...nuit(), causes: ['pluie'] }] })],
-    ['raison du lever inconnue', avec({ nuits: [{ ...nuit(), raisonsLever: ['pluie'] }] })],
-    ['raisons du lever absentes', avec({ nuits: [{ ...nuit(), raisonsLever: undefined }] })],
+    ['activité inconnue, avant le lit', avec({ nuits: [{ ...nuit(), avantLit: ['pluie'] }] })],
+    ['activité inconnue, au lit', avec({ nuits: [{ ...nuit(), auLit: ['douche'] }] })],
+    ['activité inconnue, au réveil', avec({ nuits: [{ ...nuit(), apresReveil: ['pluie'] }] })],
+    ['état inconnu', avec({ nuits: [{ ...nuit(), etats: ['pluie'] }] })],
+    ['réponses de la soirée absentes', avec({ nuits: [{ ...nuit(), avantLit: undefined }] })],
+    ['oui / non illisible', avec({ nuits: [{ ...nuit(), plusTard: 'oui' }] })],
+    ['obligation illisible', avec({ nuits: [{ ...nuit(), obligation: 1 }] })],
+    ['nuit inhabituelle illisible', avec({ nuits: [{ ...nuit(), facteurs: { ...FACTEURS_VIDES, inhabituel: 'oui' } }] })],
+    ['jour de saisie impossible', avec({ nuits: [{ ...nuit(), noteeLe: '2026-02-30' }] })],
     ['date en double', avec({ nuits: [nuit(), nuit()] })],
     ['réglages absents', avec({ reglages: null })],
     ['réglages incomplets', avec({ reglages: REGLAGES_V1 })],
@@ -249,31 +317,59 @@ describe('CSV', () => {
   const lignes = (nuits: Nuit[]) => ecrireCSV(nuits, REGLAGES.facteursPersonnalises).split('\r\n');
 
   test('une nuit dormie : valeurs saisies et calculées, dans les bonnes colonnes', () => {
-    const [entete, ligne] = lignes([nuit({ causes: ['occupe'], facteurs: { ...FACTEURS_VIDES, dernierCafe: 'aucun', alcool: true } })]);
+    const [entete, ligne] = lignes([nuit({ facteurs: { ...FACTEURS_VIDES, dernierCafe: 'aucun', alcool: true } })]);
     const cellules = ligne!.split(',');
     const lire = (nom: string) => cellules[entete!.replace('\uFEFF', '').split(',').indexOf(nom)];
     expect(cellules).toHaveLength(entete!.split(',').length);
     expect(lire('temps_sommeil_min')).toBe('465');
     expect(lire('temps_au_lit_min')).toBe('480');
     expect(lire('efficacite_pct')).toBe('97');
-    expect([lire('cause_occupe'), lire('cause_au_lit_sans_dormir')]).toEqual(['1', '0']);
     expect([lire('cafe'), lire('cafe_heure'), lire('alcool'), lire('sport')]).toEqual(['0', '', '1', '']);
     expect(lire('facteur: Lecture')).toBe('');
   });
 
-  test('raisons détaillées : `cause_occupe` veut toujours dire « une activité »', () => {
+  test('soirée et matin : 1 ou 0 si la question a une réponse, vide sinon', () => {
     const [entete, ...reste] = lignes([
-      nuit({ causes: ['videos'], raisonsLever: ['reseaux'] }),
-      nuit({ causes: ['occupe'] }),
-      nuitBlanche({ causes: ['pas-sommeil'] }),
+      nuit({
+        noteeLe: '2026-06-12',
+        miseAuLit: '22:30',
+        sortieDuLit: '07:20',
+        avantLit: ['lecture'],
+        auLit: ['reseaux'],
+        etats: ['sommeil', 'pensees'],
+        plusTard: true,
+        apresReveil: ['videos'],
+        obligation: false,
+      }),
+      nuit({ miseAuLit: '22:30', causes: ['occupe', 'pas-sommeil'], raisonsLever: ['reseaux'] }), // Ancienne nuit.
+      nuitBlanche({ avantLit: ['jeux'] }),
     ]);
     const colonnes = entete!.split(',');
-    const lire = (nom: string) => reste.slice(0, 3).map((l) => l.split(',')[colonnes.indexOf(nom)]);
-    expect(lire('cause_occupe')).toEqual(['1', '1', '0']);
-    expect(lire('cause_videos')).toEqual(['1', '0', '0']);
-    expect(lire('lever_reseaux')).toEqual(['1', '', '']);
-    expect(lire('lever_rien')).toEqual(['0', '', '']);
-    for (const c of CAUSES) expect(colonnes).toContain(`cause_${c.replaceAll('-', '_')}`);
+    const lire = (nom: string) => {
+      expect(colonnes).toContain(nom);
+      return reste.slice(0, 3).map((l) => l.split(',')[colonnes.indexOf(nom)]);
+    };
+    expect(lire('avant_lit_lecture')).toEqual(['1', '', '0']);
+    expect(lire('au_lit_reseaux')).toEqual(['1', '', '']);
+    expect(lire('ecran_avant_lit')).toEqual(['0', '', '1']);
+    expect(lire('ecran_au_lit')).toEqual(['1', '', '']);
+    expect(lire('ecran_soir')).toEqual(['1', '', '1']);
+    expect(lire('etat_pensees')).toEqual(['1', '', '']);
+    expect(lire('etat_pas_sommeil')).toEqual(['0', '', '']);
+    expect(lire('eteint_plus_tard_que_voulu')).toEqual(['1', '', '']);
+    expect(lire('au_lit_avant_essai_min')).toEqual(['30', '30', '']);
+    expect(lire('au_lit_apres_reveil_min')).toEqual(['20', '0', '']);
+    expect(lire('apres_reveil_videos')).toEqual(['1', '0', '']);
+    expect(lire('apres_reveil_rien')).toEqual(['0', '1', '']); // Debout tout de suite.
+    expect(lire('obligation_matin')).toEqual(['0', '', '']);
+    expect(lire('notee_apres_jours')).toEqual(['2', '', '']);
+    expect(lire('ancienne_question_retard')).toEqual(['', 'occupe | pas-sommeil', '']);
+    expect(lire('ancienne_question_lever')).toEqual(['', 'reseaux', '']);
+    const attendues = { avant_lit: AVANT_LIT, au_lit: AU_LIT, etat: ETATS, apres_reveil: APRES_REVEIL };
+    for (const [prefixe, choix] of Object.entries(attendues)) {
+      for (const c of choix) expect(colonnes).toContain(`${prefixe}_${c.replaceAll('-', '_')}`);
+    }
+    expect(new Set(colonnes).size).toBe(colonnes.length); // Aucun nom en double.
   });
 
   test('guillemets, virgules et retours à la ligne dans une note', () => {
@@ -281,6 +377,6 @@ describe('CSV', () => {
   });
 
   test('nuit blanche : 0 minute de sommeil, heures vides', () => {
-    expect(lignes([nuitBlanche()])[1]).toMatch(/^2026-06-10,1,,,,,,,,,,0,,/);
+    expect(lignes([nuitBlanche()])[1]).toMatch(/^2026-06-10,1,,,,,,,,,,,0,,/);
   });
 });

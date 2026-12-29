@@ -150,13 +150,14 @@ export function ChoixNombre(props: {
 /** Non / Oui, avec un détail facultatif si oui. Un second appui retire la réponse. */
 export function OuiNon(props: {
   titre: string;
+  aide?: string;
   valeur: boolean | null;
   onChange: (v: boolean | null) => void;
   children?: ReactNode;
 }) {
   const { valeur, onChange } = props;
   return (
-    <Groupe titre={props.titre}>
+    <Groupe titre={props.titre} {...(props.aide && { aide: props.aide })}>
       <Puce active={valeur === false} onClick={() => onChange(valeur === false ? null : false)}>
         Non
       </Puce>
