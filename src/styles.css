@@ -140,3 +140,35 @@ nav {
 }
 nav button { flex: 1; max-width: 260px; border: 0; border-radius: 0; background: none; color: var(--discret); }
 nav button[aria-current='page'] { color: var(--accent); font-weight: 600; }
+
+/* Aujourd'hui */
+a { color: inherit; }
+.action { font-size: 1.3rem; font-weight: 600; line-height: 1.3; color: var(--accent); }
+.pourquoi { color: var(--discret); font-size: 0.95rem; }
+.pourquoi > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
+.pourquoi > p + p, .pourquoi > ol { margin-top: 8px; }
+.pourquoi ol { padding-left: 22px; margin-bottom: 0; }
+.cible { grid-template-columns: 1fr 1fr; }
+.cible dd { font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.routine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.routine b { display: inline-block; min-width: 84px; font-variant-numeric: tabular-nums; }
+.case { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.case input { min-height: 0; width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--accent); }
+.bouton-nuit { width: 100%; margin-top: 12px; min-height: 56px; }
+
+/* Écran de nuit : noir complet, texte brun, juste assez clair pour être lu. */
+.nuit {
+  min-height: 100dvh;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom));
+  background: #000;
+  color: #8f7352;
+  font-size: 1.15rem;
+}
+.nuit > * { width: 100%; max-width: 420px; margin: 0 auto; }
+.nuit button { margin-top: 18px; background: #000; border-color: #3a2f22; color: inherit; }
+body:has(.nuit) { background: #000; }

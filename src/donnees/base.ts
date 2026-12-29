@@ -1,10 +1,11 @@
 // La base de données du navigateur (IndexedDB), pilotée avec Dexie.
 //
 // ATTENTION : à partir de l'étape 4, cette base contient de vraies nuits.
-// Ne jamais modifier `version(1)` : ajouter `version(2)` avec sa migration et un test.
+// Ne jamais modifier une version déjà publiée : en ajouter une avec sa migration et un test.
 
 import { Dexie, type EntityTable } from 'dexie';
-import { REGLAGES_PAR_DEFAUT, type Nuit, type Reglages } from '../domaine/types';
+import { ciblesAJour } from '../domaine/soir';
+import { REGLAGES_PAR_DEFAUT, type DateLocale, type Nuit, type Reglages } from '../domaine/types';
 import type { Contenu } from './sauvegarde';
 
 type LigneReglages = Reglages & { cle: 'principal' };
@@ -16,6 +17,21 @@ export class BaseSommeil extends Dexie {
   constructor(nom = 'sommeil') {
     super(nom);
     this.version(1).stores({ nuits: 'dateReveil', reglages: 'cle' });
+    // Étape 5 : objectif, plan, routine et signes. Les nuits ne sont pas touchées.
+    // Valeurs écrites en toutes lettres : une migration publiée ne doit plus jamais changer.
+    this.version(2).upgrade((t) =>
+      t.table('reglages').toCollection().modify((ligne) => {
+        Object.assign(ligne, {
+          objectif: null,
+          cibles: [],
+          reponseLever: null,
+          routine: { finActivites: 60, preparation: 30 },
+          casesDuSoir: ['Jeu ou retouche arrêtés', 'Lumières baissées', 'Téléphone hors du lit'],
+          casesFaites: null,
+          signes: { respiration: null, somnolenceVolant: null },
+        });
+      }),
+    );
   }
 }
 
@@ -28,9 +44,30 @@ export async function lireReglages(b: BaseSommeil = base): Promise<Reglages> {
   return reglages;
 }
 
-export async function changerReglages(modifs: Partial<Reglages>, b: BaseSommeil = base): Promise<void> {
+/**
+ * Si la nouvelle valeur dépend de l'ancienne, passer une fonction : elle reçoit les réglages
+ * relus à l'instant, et deux appuis rapprochés ne s'écrasent pas.
+ */
+export async function changerReglages(
+  modifs: Partial<Reglages> | ((actuels: Reglages) => Partial<Reglages>),
+  b: BaseSommeil = base,
+): Promise<void> {
   await b.transaction('rw', b.reglages, async () => {
-    await b.reglages.put({ ...(await lireReglages(b)), ...modifs, cle: 'principal' });
+    const actuels = await lireReglages(b);
+    const nouveaux = typeof modifs === 'function' ? modifs(actuels) : modifs;
+    await b.reglages.put({ ...actuels, ...nouveaux, cle: 'principal' });
+  });
+}
+
+/**
+ * Met le plan à jour pour la nuit qui vient. Lecture et écriture se font d'un bloc,
+ * et relancer la fonction ne change rien de plus.
+ */
+export async function mettreLePlanAJour(jour: DateLocale, b: BaseSommeil = base): Promise<void> {
+  await b.transaction('rw', b.nuits, b.reglages, async () => {
+    const { nuits, reglages } = await lireTout(b);
+    const cibles = ciblesAJour(nuits, reglages, jour);
+    if (cibles) await changerReglages({ cibles }, b);
   });
 }
 

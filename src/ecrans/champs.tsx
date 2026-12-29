@@ -1,6 +1,7 @@
 // Les briques du formulaire : de gros boutons, un appui par réponse.
 
 import { useId, useState, type ReactNode } from 'react';
+import type { Source } from '../domaine/conseils';
 import type { Heure } from '../domaine/types';
 
 export function Puce(props: { active: boolean; onClick: () => void; children: ReactNode; label?: string }) {
@@ -41,6 +42,45 @@ export function LigneHeure(props: {
       </label>
       {props.erreur && <p className="erreur">{props.erreur}</p>}
     </div>
+  );
+}
+
+export function ListeDeSources({ sources }: { sources: readonly Source[] }) {
+  return (
+    <p className="discret">
+      {sources.length > 1 ? 'Sources : ' : 'Source : '}
+      {sources.map((s, i) => (
+        <span key={s.url}>
+          {i > 0 && ' ; '}
+          <a href={s.url} target="_blank" rel="noreferrer">
+            {s.titre}
+          </a>
+          , {s.organisme}
+        </span>
+      ))}
+      .
+    </p>
+  );
+}
+
+/** Un champ de texte enregistré quand on le quitte. */
+export function ChampTexte(props: { titre: string; valeur: string; exemple: string; onChange: (v: string) => void }) {
+  return (
+    <label className="note">
+      <span>{props.titre}</span>
+      <input
+        type="text"
+        maxLength={40}
+        defaultValue={props.valeur}
+        placeholder={props.exemple}
+        onBlur={(e) => {
+          if (e.target.value.trim() !== props.valeur) props.onChange(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+      />
+    </label>
   );
 }
 

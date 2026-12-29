@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
+import { CONSEILS, type Conseil } from '../domaine/conseils';
 import { FACTEURS_MAX, nommerFacteur } from '../domaine/facteurs';
-import type { DateLocale, FacteurPersonnalise } from '../domaine/types';
+import { CASES_MAX, nommerCase } from '../domaine/soir';
+import { heureValide } from '../domaine/temps';
+import {
+  DUREE_VISEE_PAR_DEFAUT,
+  type DateLocale,
+  type FacteurPersonnalise,
+  type Objectif,
+  type Reglages as ReglagesEnregistres,
+  type Signes,
+} from '../domaine/types';
 import { changerReglages, effacerTout, restaurer } from '../donnees/base';
 import { ecrireCSV } from '../donnees/csv';
 import { remettreFichier } from '../donnees/fichier';
 import { ecrireSauvegarde, lireSauvegarde, type Contenu } from '../donnees/sauvegarde';
-import { dateLongue } from './format';
+import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce } from './champs';
+import { dateLongue, duree } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -17,10 +28,130 @@ export function Reglages({ nuits, reglages, aujourdhui }: Props) {
   return (
     <>
       <h1>Réglages</h1>
+      <MonObjectif objectif={reglages.objectif} />
+      <RoutineDuSoir reglages={reglages} />
       <Sauvegarde nuits={nuits} reglages={reglages} aujourdhui={aujourdhui} />
       <MesFacteurs facteurs={reglages.facteursPersonnalises} />
+      <QuandConsulter signes={reglages.signes} />
+      <Sources />
       <Effacement nombre={nuits.length} />
     </>
+  );
+}
+
+/** Jamais moins de 7 h : c'est le minimum recommandé aux adultes. */
+const DUREES = [420, 450, 480, 510, 540];
+
+function MonObjectif({ objectif }: { objectif: Objectif | null }) {
+  const [dureeVisee, setDureeVisee] = useState(objectif?.dureeVisee ?? DUREE_VISEE_PAR_DEFAUT);
+  return (
+    <section className="carte">
+      <h2>Objectif</h2>
+      <LigneHeure
+        titre="Lever visé"
+        aide="Celui que tu veux à terme"
+        valeur={objectif?.leverSouhaite ?? ''}
+        onChange={(h) => {
+          if (heureValide(h)) void changerReglages({ objectif: { dureeVisee, leverSouhaite: h } });
+        }}
+      />
+      <Groupe titre="Durée de sommeil visée">
+        {DUREES.map((d) => (
+          <Puce
+            key={d}
+            active={dureeVisee === d}
+            onClick={() => {
+              setDureeVisee(d);
+              if (objectif) void changerReglages({ objectif: { ...objectif, dureeVisee: d } });
+            }}
+          >
+            {duree(d)}
+          </Puce>
+        ))}
+      </Groupe>
+      <p className="discret">
+        Le plan part de tes horaires réels et avance de 15 minutes au plus par semaine : le coucher d'abord, le lever
+        ensuite, avec ton accord.
+      </p>
+    </section>
+  );
+}
+
+function RoutineDuSoir({ reglages }: { reglages: ReglagesEnregistres }) {
+  const { routine, casesDuSoir } = reglages;
+  const choix = (cle: keyof typeof routine, titre: string, valeurs: number[]) => (
+    <Groupe titre={titre}>
+      {valeurs.map((v) => (
+        <Puce
+          key={v}
+          active={routine[cle] === v}
+          label={`${v} minutes avant le coucher`}
+          onClick={() => void changerReglages((r) => ({ routine: { ...r.routine, [cle]: v } }))}
+        >
+          {v}
+        </Puce>
+      ))}
+    </Groupe>
+  );
+  return (
+    <section className="carte">
+      <h2>Routine</h2>
+      <p className="discret">Combien de minutes avant le coucher conseillé ?</p>
+      {/* Les deux listes ne se croisent pas : la préparation vient toujours après la fin des activités. */}
+      {choix('finActivites', 'Fin des activités', [45, 60, 90, 120])}
+      {choix('preparation', 'Préparation', [15, 20, 30, 40])}
+      <h3>Cases du soir</h3>
+      {Array.from({ length: CASES_MAX }, (_, i) => (
+        <ChampTexte
+          key={`${i}-${casesDuSoir[i] ?? ''}-${casesDuSoir.length}`}
+          titre={`Case ${i + 1}`}
+          valeur={casesDuSoir[i] ?? ''}
+          exemple="Par exemple : volets fermés"
+          onChange={(v) => void changerReglages((r) => ({ casesDuSoir: nommerCase(r.casesDuSoir, i, v) }))}
+        />
+      ))}
+    </section>
+  );
+}
+
+function QuandConsulter({ signes }: { signes: Signes }) {
+  const changer = (modifs: Partial<Signes>) => void changerReglages((r) => ({ signes: { ...r.signes, ...modifs } }));
+  return (
+    <section className="carte">
+      <h2>Quand consulter</h2>
+      <p className="discret">
+        Facultatif. Tes réponses restent sur cet appareil et dans tes sauvegardes. Elles servent à te dire quand un avis
+        médical est utile, jamais à poser un diagnostic.
+      </p>
+      <OuiNon
+        titre="Ronflements importants ou pauses respiratoires"
+        valeur={signes.respiration}
+        onChange={(v) => changer({ respiration: v })}
+      >
+        <p>{CONSEILS['consulter-respiration'].pourquoi}</p>
+      </OuiNon>
+      <OuiNon
+        titre="Somnolence au volant"
+        valeur={signes.somnolenceVolant}
+        onChange={(v) => changer({ somnolenceVolant: v })}
+      >
+        <p>{CONSEILS['consulter-volant'].pourquoi}</p>
+      </OuiNon>
+    </section>
+  );
+}
+
+function Sources() {
+  return (
+    <details className="carte">
+      <summary>Conseils et sources</summary>
+      {Object.values<Conseil>(CONSEILS).map((c) => (
+        <div className="groupe" key={c.nom}>
+          <h3>{c.nom}</h3>
+          <ListeDeSources sources={c.sources} />
+        </div>
+      ))}
+    </details>
   );
 }
 
@@ -146,21 +277,13 @@ function MesFacteurs({ facteurs }: { facteurs: FacteurPersonnalise[] }) {
         anciennes réponses sont gardées.
       </p>
       {cases.map((f, i) => (
-        <label className="note" key={f ? f.id : `vide-${i}-${actifs.length}`}>
-          <span>Facteur {i + 1}</span>
-          <input
-            type="text"
-            maxLength={40}
-            defaultValue={f?.nom ?? ''}
-            placeholder="Par exemple : lecture"
-            onBlur={(e) => {
-              if (e.target.value.trim() !== (f?.nom ?? '')) void enregistrer(f?.id ?? null, e.target.value);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-          />
-        </label>
+        <ChampTexte
+          key={f ? f.id : `vide-${i}-${actifs.length}`}
+          titre={`Facteur ${i + 1}`}
+          valeur={f?.nom ?? ''}
+          exemple="Par exemple : lecture"
+          onChange={(v) => void enregistrer(f?.id ?? null, v)}
+        />
       ))}
     </section>
   );

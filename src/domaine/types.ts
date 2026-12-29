@@ -80,14 +80,48 @@ export interface FacteurPersonnalise {
   actif: boolean;
 }
 
+/** Minutes avant le coucher conseillé. */
+export interface Routine {
+  finActivites: number;
+  preparation: number;
+}
+
+/** Signes à signaler à un médecin. `null` = pas répondu. */
+export interface Signes {
+  /** Ronflements importants ou pauses respiratoires. */
+  respiration: boolean | null;
+  somnolenceVolant: boolean | null;
+}
+
 export interface Reglages {
   facteursPersonnalises: FacteurPersonnalise[];
   derniereSauvegarde: DateLocale | null;
+  /** `null` tant que l'heure de lever visée n'est pas choisie. */
+  objectif: Objectif | null;
+  /** Historique du plan, une ligne par changement. */
+  cibles: Cible[];
+  /** Dernière réponse à une proposition d'avancer le lever. */
+  reponseLever: { jour: DateLocale; accepte: boolean } | null;
+  routine: Routine;
+  /** 3 cases au maximum. */
+  casesDuSoir: string[];
+  /** Cases cochées ce soir-là. Aucun historique : la soirée suivante écrase la précédente. */
+  casesFaites: { jour: DateLocale; cases: string[] } | null;
+  signes: Signes;
 }
+
+export const DUREE_VISEE_PAR_DEFAUT = 450;
 
 export const REGLAGES_PAR_DEFAUT: Reglages = {
   facteursPersonnalises: [],
   derniereSauvegarde: null,
+  objectif: null,
+  cibles: [],
+  reponseLever: null,
+  routine: { finActivites: 60, preparation: 30 },
+  casesDuSoir: ['Jeu ou retouche arrêtés', 'Lumières baissées', 'Téléphone hors du lit'],
+  casesFaites: null,
+  signes: { respiration: null, somnolenceVolant: null },
 };
 
 export const FACTEURS_VIDES: Facteurs = {

@@ -25,6 +25,12 @@ function formater(date: DateLocale, options: Intl.DateTimeFormatOptions): string
   return new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 }
 
+/** 'Mardi 29 décembre' */
+export function dateDuJour(date: DateLocale): string {
+  const texte = formater(date, { weekday: 'long', day: 'numeric', month: 'long' });
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
 export function dateLongue(date: DateLocale): string {
   return formater(date, { day: 'numeric', month: 'long', year: 'numeric' });
 }

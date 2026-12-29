@@ -1,8 +1,17 @@
 import 'fake-indexeddb/auto';
+import { Dexie } from 'dexie';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from '../domaine/fabrique';
 import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Nuit, type Reglages } from '../domaine/types';
-import { BaseSommeil, changerReglages, effacerTout, lireReglages, lireTout, restaurer } from './base';
+import {
+  BaseSommeil,
+  changerReglages,
+  effacerTout,
+  lireReglages,
+  lireTout,
+  mettreLePlanAJour,
+  restaurer,
+} from './base';
 import { ecrireCSV } from './csv';
 import { ecrireSauvegarde, lireSauvegarde, rappelSauvegarde } from './sauvegarde';
 
@@ -24,6 +33,21 @@ const NUITS: Nuit[] = [
   nuitBlanche({ dateReveil: '2026-06-11', causes: ['pas-sommeil'] }),
 ];
 const REGLAGES: Reglages = {
+  facteursPersonnalises: [{ id: 'f1', nom: 'Lecture', actif: true }],
+  derniereSauvegarde: '2026-05-01',
+  objectif: { dureeVisee: 480, leverSouhaite: '07:15' },
+  cibles: [
+    { depuis: '2026-05-20', coucher: '00:45', lever: '08:30' },
+    { depuis: '2026-05-28', coucher: '00:30', lever: '08:15' },
+  ],
+  reponseLever: { jour: '2026-05-27', accepte: true },
+  routine: { finActivites: 90, preparation: 20 },
+  casesDuSoir: ['Volets fermés'],
+  casesFaites: { jour: '2026-06-10', cases: ['Volets fermés'] },
+  signes: { respiration: false, somnolenceVolant: null },
+};
+/** Ce que l'app enregistrait dans les réglages avant l'étape 5. */
+const REGLAGES_V1 = {
   facteursPersonnalises: [{ id: 'f1', nom: 'Lecture', actif: true }],
   derniereSauvegarde: '2026-05-01',
 };
@@ -80,6 +104,72 @@ describe('base de données et sauvegarde', () => {
   });
 });
 
+test('deux réponses données en même temps sont gardées toutes les deux', async () => {
+  const b = new BaseSommeil('course');
+  await Promise.all([
+    changerReglages((r) => ({ signes: { ...r.signes, respiration: true } }), b),
+    changerReglages((r) => ({ signes: { ...r.signes, somnolenceVolant: false } }), b),
+  ]);
+  expect((await lireReglages(b)).signes).toEqual({ respiration: true, somnolenceVolant: false });
+  await b.delete();
+});
+
+describe('passage de la version 1 à la version 2', () => {
+  afterEach(() => Dexie.delete('ancienne'));
+
+  /** Fabrique une base telle que l'app publiée à l'étape 4 l'a laissée sur le téléphone. */
+  const ancienneBase = async (reglages: object | null) => {
+    const v1 = new Dexie('ancienne');
+    v1.version(1).stores({ nuits: 'dateReveil', reglages: 'cle' });
+    await v1.table('nuits').bulkAdd(NUITS);
+    if (reglages) await v1.table('reglages').add({ ...reglages, cle: 'principal' });
+    v1.close();
+  };
+
+  test('aucune nuit ni aucun réglage perdu', async () => {
+    await ancienneBase(REGLAGES_V1);
+    const b = new BaseSommeil('ancienne');
+    expect(await lireTout(b)).toEqual({ nuits: NUITS, reglages: { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 } });
+    expect(b.verno).toBe(2);
+    b.close();
+    // Rouvrir ne relance pas la migration.
+    const encore = new BaseSommeil('ancienne');
+    await changerReglages({ casesDuSoir: [] }, encore);
+    encore.close();
+    const derniere = new BaseSommeil('ancienne');
+    expect((await lireReglages(derniere)).casesDuSoir).toEqual([]);
+    derniere.close();
+  });
+
+  test('sans réglages enregistrés : valeurs par défaut', async () => {
+    await ancienneBase(null);
+    const b = new BaseSommeil('ancienne');
+    expect(await lireTout(b)).toEqual({ nuits: NUITS, reglages: REGLAGES_PAR_DEFAUT });
+    b.close();
+  });
+
+  test('un fichier de sauvegarde de version 1 se restaure', () => {
+    const fichier = JSON.stringify({ application: 'sommeil', version: 1, exporteLe: '2026-06-11', nuits: NUITS, reglages: REGLAGES_V1 });
+    expect(lireSauvegarde(fichier)).toEqual({
+      ok: true,
+      contenu: { nuits: NUITS, reglages: { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 } },
+    });
+  });
+});
+
+describe('plan enregistré', () => {
+  test('une seule ligne, même si la mise à jour part plusieurs fois en même temps', async () => {
+    const b = new BaseSommeil('plan');
+    await b.nuits.bulkAdd(semaine('2026-06-10', ['00:30', '00:30', '00:30', '00:30']));
+    await changerReglages({ objectif: { dureeVisee: 450, leverSouhaite: '06:30' } }, b);
+    await Promise.all([1, 2, 3].map(() => mettreLePlanAJour('2026-06-10', b)));
+    const { cibles, objectif } = await lireReglages(b);
+    expect(cibles).toEqual([{ depuis: '2026-06-11', coucher: '00:30', lever: '07:00' }]);
+    expect(objectif).toEqual({ dureeVisee: 450, leverSouhaite: '06:30' });
+    await b.delete();
+  });
+});
+
 describe('fichiers refusés', () => {
   const avec = (modifs: object) =>
     JSON.stringify({ ...JSON.parse(ecrireSauvegarde({ nuits: [nuit()], reglages: REGLAGES }, '2026-06-10')), ...modifs });
@@ -99,6 +189,10 @@ describe('fichiers refusés', () => {
     ['cause inconnue', avec({ nuits: [{ ...nuit(), causes: ['pluie'] }] })],
     ['date en double', avec({ nuits: [nuit(), nuit()] })],
     ['réglages absents', avec({ reglages: null })],
+    ['réglages incomplets', avec({ reglages: REGLAGES_V1 })],
+    ['objectif impossible', avec({ reglages: { ...REGLAGES, objectif: { dureeVisee: 450, leverSouhaite: '25:00' } } })],
+    ['cible illisible', avec({ reglages: { ...REGLAGES, cibles: [{ depuis: '2026-02-30', coucher: '00:30', lever: '08:00' }] } })],
+    ['trop de cases', avec({ reglages: { ...REGLAGES, casesDuSoir: ['a', 'b', 'c', 'd'] } })],
   ])('%s', (_, texte) => {
     expect(lireSauvegarde(texte).ok).toBe(false);
   });

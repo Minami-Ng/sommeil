@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 4 : app en ligne sur https://minami-ng.github.io/sommeil/. Installation et essais sur l'iPhone à confirmer par l'utilisateur avant l'étape 5.**
+**Étape 5 terminée : Aujourd'hui, routine, écran de nuit, objectif. En attente de l'accord de l'utilisateur avant l'étape 6. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -40,13 +40,16 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `causes.ts` : familles et répartition des causes
 - `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
 - `plan.ts` : règles du plan progressif
+- `soir.ts` : ce que montre Aujourd'hui (soirée en cours, cible, routine, action du soir)
+- `conseils.ts` : TOUS les conseils, chacun avec ses sources
+- `consulter.ts` : quand suggérer un médecin
 - `habitudes.ts` : heures habituelles pour préremplir la saisie
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
 - `facteurs.ts` : les 2 facteurs personnalisables
 - `fabrique.ts` : nuits fictives, pour les tests seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
-- `base.ts` : base Dexie `sommeil`, version 1 (tables `nuits` et `reglages`)
+- `base.ts` : base Dexie `sommeil`, version 2 (tables `nuits` et `reglages`), avec ses migrations
 - `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
 - `csv.ts` : export CSV
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
@@ -158,6 +161,20 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Réglages lus à l'installation** : icône, nom et barre d'état ne changent sur l'iPhone qu'en réinstallant, ce qui efface les données. Sauvegarder avant.
 - **Navigateur intégré à Claude** : il refuse les service workers. Tester le hors-ligne dans Edge ou Chrome, avec `npm run build` puis `npx vite preview`.
 - **`npm audit`** : alertes modérées sur des outils de fabrication (glob, minimatch), absents de l'app livrée. Ne pas lancer `npm audit fix --force`.
+
+### Précisées pendant l'étape 5
+- **Une journée va de 5 h à 5 h** (`jourDeVie`) : à 0 h 30, on est encore dans la soirée de la veille. Les cases du soir ne s'effacent donc pas à minuit.
+- **Cible du soir recalculée** à partir de la cible de la nuit dernière, jamais à partir d'elle-même : corriger la dernière nuit corrige la cible, et recalculer deux fois ne change rien.
+- **Lever proposé** : accepté, il s'applique dès le lendemain et peut être annulé le jour même. Refusé, il n'est reproposé que 7 jours plus tard.
+- **Objectif repoussé par l'utilisateur** : le lever cible suit tout de suite, le coucher cible ne recule pas.
+- **Durée visée** : de 7 h à 9 h. Jamais moins de 7 h, le minimum recommandé aux adultes.
+- **Action du soir, dans l'ordre** : endormissement long (règle 1), lever irrégulier (écart-type de plus de 60 min), téléphone au lit (15 min ou plus en moyenne), occupé (2 nuits ou plus sur 7), sinon l'heure du coucher. Sans plan : le lever régulier.
+- **« avant 0 h 35 », jamais « vers »** : ne pas pousser à se coucher plus tard.
+- **Écran de nuit** : son bouton passe en premier du coucher conseillé au lever cible. L'écran se ferme tout seul une fois la nuit finie. L'heure affichée par l'iPhone en haut de l'écran ne peut pas être masquée par une app web.
+- **Difficultés durables** : 3 nuits difficiles ou plus dans au moins 10 des 13 dernières semaines, dont une il y a environ 3 mois.
+- **Ajouter un conseil** : ouvrir la page source et y lire la phrase qui le justifie. Ne rien écrire de plus que ce qu'elle dit.
+- **`changerReglages`** : passer une fonction quand la nouvelle valeur dépend de l'ancienne.
+- **Migration publiée = figée** : pour changer la structure, ajouter `version(3)` avec son test, et augmenter la version du fichier de sauvegarde en continuant de lire les anciennes.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

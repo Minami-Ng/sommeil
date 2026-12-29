@@ -9,20 +9,22 @@ import { NOMS_CAUSES, duree, heure, nomDeLaNuit } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
+  /** Journée vécue : avant 5 h du matin, c'est encore la veille. */
+  jour: DateLocale;
   ouvrirReglages: () => void;
 }
 
-export function Saisie({ nuits, reglages, aujourdhui, ouvrirReglages }: Props) {
+export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Props) {
   // `null` = la nuit dernière. Ainsi l'écran suit la date du jour.
   const [dateChoisie, setDateChoisie] = useState<DateLocale | null>(null);
   const [correction, setCorrection] = useState(false);
-  const date = dateChoisie ?? aujourdhui;
+  const date = dateChoisie ?? jour;
   const nuit = nuits.find((n) => n.dateReveil === date);
   const rappel = rappelSauvegarde(nuits[0]?.dateReveil ?? null, reglages.derniereSauvegarde, aujourdhui);
 
   const choisirDate = (d: DateLocale) => {
     if (!dateValide(d) || d > aujourdhui) return;
-    setDateChoisie(d === aujourdhui ? null : d);
+    setDateChoisie(d === jour ? null : d);
     setCorrection(false);
   };
 

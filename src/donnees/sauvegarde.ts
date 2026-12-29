@@ -1,19 +1,25 @@
 // Sauvegarde complète au format JSON : écriture, relecture prudente et rappel tous les 14 jours.
 
-import { joursEntre } from '../domaine/temps';
+import { dateValide, heureValide, joursEntre } from '../domaine/temps';
 import {
   CAUSES,
+  REGLAGES_PAR_DEFAUT,
   type Cause,
+  type Cible,
   type DateLocale,
   type FacteurPersonnalise,
   type Facteurs,
+  type Heure,
   type Nuit,
+  type Objectif,
   type Reglages,
 } from '../domaine/types';
+import { CASES_MAX } from '../domaine/soir';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 
 export const JOURS_ENTRE_SAUVEGARDES = 14;
-const VERSION = 1;
+/** Version 2 (étape 5) : objectif, plan, routine et signes. Les fichiers de version 1 restent lisibles. */
+const VERSION = 2;
 
 export interface Contenu {
   nuits: Nuit[];
@@ -49,7 +55,7 @@ export function lireSauvegarde(texte: string): Lecture {
   if (!estObjet(fichier) || fichier.application !== 'sommeil' || !Array.isArray(fichier.nuits)) {
     return { ok: false, erreur: "Ce fichier ne vient pas de l'app Sommeil." };
   }
-  if (fichier.version !== VERSION) {
+  if (fichier.version !== 1 && fichier.version !== VERSION) {
     return { ok: false, erreur: "Cette sauvegarde vient d'une autre version de l'app." };
   }
   const nuits: Nuit[] = [];
@@ -66,7 +72,7 @@ export function lireSauvegarde(texte: string): Lecture {
     dates.add(nuit.dateReveil);
     nuits.push(nuit);
   }
-  const reglages = lireReglagesBruts(fichier.reglages);
+  const reglages = lireReglagesBruts(fichier.reglages, fichier.version);
   if (!reglages) return { ok: false, erreur: "Les réglages sont illisibles. Rien n'a été modifié." };
   return { ok: true, contenu: { nuits, reglages } };
 }
@@ -141,7 +147,7 @@ function lireFacteurs(x: unknown): Facteurs | null {
   };
 }
 
-function lireReglagesBruts(x: unknown): Reglages | null {
+function lireReglagesBruts(x: unknown, version: number): Reglages | null {
   if (!estObjet(x) || !Array.isArray(x.facteursPersonnalises)) return null;
   if (!nulOu(x.derniereSauvegarde, estTexte)) return null;
   const facteursPersonnalises: FacteurPersonnalise[] = [];
@@ -149,5 +155,36 @@ function lireReglagesBruts(x: unknown): Reglages | null {
     if (!estObjet(f) || !estTexte(f.id) || !estTexte(f.nom) || !estBooleen(f.actif)) return null;
     facteursPersonnalises.push({ id: f.id, nom: f.nom, actif: f.actif });
   }
-  return { facteursPersonnalises, derniereSauvegarde: x.derniereSauvegarde };
+  const communs = { facteursPersonnalises, derniereSauvegarde: x.derniereSauvegarde };
+  if (version === 1) return { ...REGLAGES_PAR_DEFAUT, ...communs };
+
+  const { objectif, cibles, reponseLever, routine, casesDuSoir, casesFaites, signes } = x;
+  if (!nulOu(objectif, estObjectif) || !Array.isArray(cibles) || !cibles.every(estCible)) return null;
+  if (!nulOu(reponseLever, estReponse) || !nulOu(casesFaites, estSoiree)) return null;
+  if (!estObjet(routine) || !estNombre(routine.finActivites) || !estNombre(routine.preparation)) return null;
+  if (!estListeDeTextes(casesDuSoir) || casesDuSoir.length > CASES_MAX || !estObjet(signes)) return null;
+  const { respiration, somnolenceVolant } = signes;
+  if (!nulOu(respiration, estBooleen) || !nulOu(somnolenceVolant, estBooleen)) return null;
+  return {
+    ...communs,
+    objectif: objectif && { dureeVisee: objectif.dureeVisee, leverSouhaite: objectif.leverSouhaite },
+    cibles: cibles.map(({ depuis, coucher, lever }) => ({ depuis, coucher, lever })),
+    reponseLever: reponseLever && { jour: reponseLever.jour, accepte: reponseLever.accepte },
+    routine: { finActivites: routine.finActivites, preparation: routine.preparation },
+    casesDuSoir,
+    casesFaites: casesFaites && { jour: casesFaites.jour, cases: casesFaites.cases },
+    signes: { respiration, somnolenceVolant },
+  };
 }
+
+const estDate = (x: unknown): x is DateLocale => estTexte(x) && dateValide(x);
+const estHeure = (x: unknown): x is Heure => estTexte(x) && heureValide(x);
+const estListeDeTextes = (x: unknown): x is string[] => Array.isArray(x) && x.every(estTexte);
+const estObjectif = (x: unknown): x is Objectif =>
+  estObjet(x) && estNombre(x.dureeVisee) && x.dureeVisee > 0 && estHeure(x.leverSouhaite);
+const estCible = (x: unknown): x is Cible =>
+  estObjet(x) && estDate(x.depuis) && estHeure(x.coucher) && estHeure(x.lever);
+const estReponse = (x: unknown): x is { jour: DateLocale; accepte: boolean } =>
+  estObjet(x) && estDate(x.jour) && estBooleen(x.accepte);
+const estSoiree = (x: unknown): x is { jour: DateLocale; cases: string[] } =>
+  estObjet(x) && estDate(x.jour) && estListeDeTextes(x.cases);
