@@ -204,6 +204,9 @@ describe('une seule action pour ce soir', () => {
   test('puis le téléphone au lit, puis les activités, puis l’heure du coucher', () => {
     expect(action(sept('00:30', { ...stable, miseAuLit: '23:50', causes: ['occupe'] }))).toBe('telephone-hors-du-lit');
     expect(action(sept('00:30', { ...stable, causes: ['occupe'] }))).toBe('fin-des-activites');
+    expect(action(sept('00:30', { ...stable, causes: ['videos'] }))).toBe('fin-des-activites');
+    // « Éteins tes écrans » n'aiderait pas quelqu'un qui lit ou qui voit ses amis.
+    expect(action(sept('00:30', { ...stable, causes: ['lecture', 'proches'] }))).toBe('heure-du-coucher');
     expect(action(sept('00:30', stable))).toBe('heure-du-coucher');
   });
 });

@@ -1,12 +1,36 @@
 import { ajouterJours } from '../domaine/temps';
 import type { FacteurFixe } from '../domaine/comparaison';
-import type { Cause, DateLocale, Heure } from '../domaine/types';
+import type { Cause, DateLocale, Heure, RaisonLever } from '../domaine/types';
+
+// Des noms courts : deux ou trois par ligne sur un téléphone, pour répondre sans faire défiler.
+
+/** Les mêmes mots le soir et le matin. */
+const ACTIVITES_COMMUNES = {
+  videos: 'YouTube, séries',
+  reseaux: 'Scroll, réseaux',
+  jeux: 'Jeux',
+  messages: 'Messages',
+  lecture: 'Lecture',
+} as const;
 
 export const NOMS_CAUSES: Record<Cause, string> = {
   rien: 'Rien',
-  occupe: 'Je faisais autre chose',
-  'pas-sommeil': "Je n'avais pas sommeil",
-  'au-lit-sans-dormir': "Je n'arrivais pas à m'endormir",
+  ...ACTIVITES_COMMUNES,
+  creation: 'Photo, musique',
+  travail: 'Travail, cours',
+  proches: 'Amis, famille',
+  occupe: 'Autre activité',
+  'pas-sommeil': 'Pas sommeil',
+  'au-lit-sans-dormir': "Du mal à m'endormir",
+  autre: 'Autre raison',
+};
+
+export const NOMS_RAISONS_LEVER: Record<RaisonLever, string> = {
+  rien: 'Pas de retard',
+  ...ACTIVITES_COMMUNES,
+  'encore-sommeil': 'Encore sommeil',
+  'alarme-repoussee': 'Alarme repoussée',
+  'bien-au-lit': 'Trop bien au lit',
   autre: 'Autre raison',
 };
 

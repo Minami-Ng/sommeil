@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import {
-  basculerCause,
   brouillonDepuis,
   champsManquants,
   changerHeure,
@@ -69,17 +68,6 @@ describe('heures liées', () => {
   });
 });
 
-describe('causes', () => {
-  test('plusieurs choix possibles, un second appui retire', () => {
-    expect(basculerCause(['occupe'], 'au-lit-sans-dormir')).toEqual(['occupe', 'au-lit-sans-dormir']);
-    expect(basculerCause(['occupe', 'autre'], 'occupe')).toEqual(['autre']);
-  });
-  test('« rien » et les autres réponses s’excluent', () => {
-    expect(basculerCause(['occupe', 'autre'], 'rien')).toEqual(['rien']);
-    expect(basculerCause(['rien'], 'pas-sommeil')).toEqual(['pas-sommeil']);
-  });
-});
-
 describe('enregistrement', () => {
   const vide = nouveauBrouillon(HABITUDES);
 
@@ -95,12 +83,12 @@ describe('enregistrement', () => {
   });
 
   test('nuit blanche : aucune heure demandée ni enregistrée', () => {
-    const n = enNuit({ ...vide, pasDormi: true, causes: ['occupe'] }, '2026-06-10', PARIS);
+    const n = enNuit({ ...vide, pasDormi: true, causes: ['occupe'], raisonsLever: ['reseaux'] }, '2026-06-10', PARIS);
     expect(n).toEqual(nuitBlanche({ causes: ['occupe'] }));
   });
 
   test('ouvrir puis réenregistrer une nuit ne la change pas', () => {
-    for (const n of [nuit({ causes: ['occupe'], qualite: 3, note: 'bruit' }), nuitBlanche({ qualite: 1 })]) {
+    for (const n of [nuit({ causes: ['videos'], raisonsLever: ['reseaux'], qualite: 3, note: 'bruit' }), nuitBlanche({ qualite: 1 })]) {
       expect(enNuit(brouillonDepuis(n, HABITUDES), n.dateReveil, n.fuseau)).toEqual(n);
     }
   });

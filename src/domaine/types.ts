@@ -8,8 +8,33 @@ export type DateLocale = string;
 /** Heure affichée par l'horloge, au format 'HH:MM'. */
 export type Heure = string;
 
-export const CAUSES = ['rien', 'occupe', 'pas-sommeil', 'au-lit-sans-dormir', 'autre'] as const;
+/**
+ * Ce qu'on faisait au lieu de dormir. `occupe` = autre activité, ou activité non précisée :
+ * c'était le seul choix jusqu'au 29 décembre 2026, les anciennes nuits l'ont gardé.
+ */
+export const ACTIVITES = [
+  'videos',
+  'reseaux',
+  'jeux',
+  'messages',
+  'lecture',
+  'creation',
+  'travail',
+  'proches',
+  'occupe',
+] as const;
+export const SANS_SOMMEIL = ['pas-sommeil', 'au-lit-sans-dormir'] as const;
+
+/** Ce qui a retardé le sommeil, le soir. */
+export const CAUSES = ['rien', ...ACTIVITES, ...SANS_SOMMEIL, 'autre'] as const;
 export type Cause = (typeof CAUSES)[number];
+
+export const ACTIVITES_DU_MATIN = ['videos', 'reseaux', 'jeux', 'messages', 'lecture'] as const;
+export const MAL_A_SE_LEVER = ['encore-sommeil', 'alarme-repoussee', 'bien-au-lit'] as const;
+
+/** Ce qui a retardé la sortie du lit, le matin. */
+export const RAISONS_LEVER = ['rien', ...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'] as const;
+export type RaisonLever = (typeof RAISONS_LEVER)[number];
 
 /**
  * Facteurs de la veille. Partout, `null` veut dire « pas répondu »,
@@ -49,6 +74,8 @@ export interface NuitDormie extends NuitCommune {
   minutesReveils: number;
   reveilFinal: Heure;
   sortieDuLit: Heure;
+  /** Liste vide = pas répondu. */
+  raisonsLever: RaisonLever[];
 }
 
 /** Nuit sans sommeil : un seul appui, aucune heure demandée. */

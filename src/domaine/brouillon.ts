@@ -11,6 +11,7 @@ import {
   type Heure,
   type Nuit,
   type NuitDormie,
+  type RaisonLever,
 } from './types';
 
 export type ChampHeure = 'miseAuLit' | 'essaiDormir' | 'reveilFinal' | 'sortieDuLit';
@@ -29,6 +30,7 @@ export interface Brouillon {
   nombreReveils: number | null;
   minutesReveils: number | null;
   causes: Cause[];
+  raisonsLever: RaisonLever[];
   facteurs: Facteurs;
   qualite: number | null;
   note: string;
@@ -46,6 +48,7 @@ export function nouveauBrouillon(habitudes: Habitudes): Brouillon {
     nombreReveils: null,
     minutesReveils: null,
     causes: [],
+    raisonsLever: [],
     facteurs: FACTEURS_VIDES,
     qualite: null,
     note: '',
@@ -70,6 +73,7 @@ export function brouillonDepuis(nuit: Nuit, habitudes: Habitudes): Brouillon {
     minutesEndormissement: nuit.minutesEndormissement,
     nombreReveils: nuit.nombreReveils,
     minutesReveils: nuit.minutesReveils,
+    raisonsLever: nuit.raisonsLever,
   };
 }
 
@@ -86,13 +90,6 @@ export function changerHeure(b: Brouillon, champ: ChampHeure, heure: Heure): Bro
     }
   }
   return { ...b, heures };
-}
-
-/** « Rien » exclut les autres réponses. Un second appui retire la réponse. */
-export function basculerCause(causes: readonly Cause[], cause: Cause): Cause[] {
-  if (causes.includes(cause)) return causes.filter((c) => c !== cause);
-  if (cause === 'rien') return ['rien'];
-  return [...causes.filter((c) => c !== 'rien'), cause];
 }
 
 export type ChampManquant = 'minutesEndormissement' | 'nombreReveils' | 'minutesReveils';
@@ -126,6 +123,7 @@ export function enNuit(b: Brouillon, dateReveil: DateLocale, fuseau: string): Nu
     minutesEndormissement: b.minutesEndormissement!,
     nombreReveils: b.nombreReveils!,
     minutesReveils: b.nombreReveils === 0 ? 0 : b.minutesReveils!,
+    raisonsLever: b.raisonsLever,
   };
   return nuit;
 }

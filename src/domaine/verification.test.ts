@@ -31,6 +31,7 @@ describe('saisies incohérentes', () => {
     ['date impossible', { dateReveil: '2026-02-30' }, 'dateReveil'],
     ['qualité hors échelle', { qualite: 6 }, 'qualite'],
     ['« rien » avec une autre cause', { causes: ['rien', 'occupe'] }, 'causes'],
+    ['deux réponses contraires pour le lever', { raisonsLever: ['rien', 'reseaux'] }, 'raisonsLever'],
     ['heure de café invalide', { facteurs: { ...FACTEURS_VIDES, dernierCafe: '16h' } }, 'dernierCafe'],
     ['fuseau inconnu', { fuseau: 'Europe/Nulle-Part' }, 'fuseau'],
   ])('%s', (_, modifs, champ) => {

@@ -5,10 +5,13 @@ import { cibleEnVigueur } from './plan';
 import { ciblesAJour } from './soir';
 import { ajouterJours, enHeure, enMinutes } from './temps';
 import { matinDeWeekend } from './tendances';
-import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Cause, type DateLocale, type Facteurs, type Nuit, type Reglages } from './types';
+import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Cause, type DateLocale, type Facteurs, type Nuit, type RaisonLever, type Reglages } from './types';
 
 const JOURS = 97;
 const NUIT_BLANCHE = 52;
+/** Une raison répétée sort plus souvent au tirage. */
+const SOIRS: Cause[] = ['videos', 'videos', 'videos', 'reseaux', 'reseaux', 'jeux', 'jeux', 'messages', 'lecture', 'travail', 'proches'];
+const MATINS: RaisonLever[] = ['reseaux', 'reseaux', 'reseaux', 'bien-au-lit', 'bien-au-lit', 'videos', 'encore-sommeil', 'alarme-repoussee', 'messages'];
 
 /** Tirage pseudo-aléatoire : toujours la même suite, pour un exemple qui ne change pas. */
 function tirage(graine: number): () => number {
@@ -23,6 +26,8 @@ function tirage(graine: number): () => number {
 export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reglages } {
   const hasard = tirage(7);
   const hasardFacteurs = tirage(21); // À part : les facteurs peuvent changer sans déplacer les nuits.
+  const hasardRaisons = tirage(35); // À part aussi, pour la même raison.
+  const piocher = <T>(choix: readonly T[]) => choix[Math.floor(hasardRaisons() * choix.length)]!;
   const entre = (min: number, max: number) => Math.round((min + hasard() * (max - min)) / 5) * 5;
   const nuits: Nuit[] = [];
   const reglages: Reglages = {
@@ -36,7 +41,7 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
     const cible = cibleEnVigueur(reglages.cibles, dateReveil);
     const [oubliee, occupe, difficile] = [hasard() < 0.08, hasard() < 0.4, hasard() < 0.2];
     const causes: Cause[] = [];
-    if (occupe) causes.push('occupe');
+    if (occupe) causes.push(...new Set([piocher(SOIRS), piocher(SOIRS)]));
     if (difficile) causes.push(hasard() < 0.5 ? 'pas-sommeil' : 'au-lit-sans-dormir');
     if (causes.length === 0) causes.push('rien');
 
@@ -75,6 +80,7 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
         minutesReveils: nombreReveils * entre(5, 10),
         reveilFinal: enHeure(sortie - entre(0, 15)),
         sortieDuLit: enHeure(sortie),
+        raisonsLever: hasardRaisons() < (weekend ? 0.8 : 0.4) ? [piocher(MATINS)] : ['rien'],
         qualite: difficile ? 2 : occupe ? 3 : 4,
       });
     }

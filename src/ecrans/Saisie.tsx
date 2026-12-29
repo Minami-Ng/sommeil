@@ -6,7 +6,7 @@ import { base } from '../donnees/base';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
 import { Loir } from './Loir';
-import { NOMS_CAUSES, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
+import { NOMS_CAUSES, NOMS_RAISONS_LEVER, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -134,8 +134,18 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
             )}
             {nuit.causes.length > 0 && (
               <>
-                <dt>Retard</dt>
-                <dd>{nuit.causes.includes('rien') ? 'Aucun' : nuit.causes.map((c) => NOMS_CAUSES[c]).join(', ')}</dd>
+                <dt>Retard le soir</dt>
+                <dd>{nuit.causes.includes('rien') ? 'Aucun' : nuit.causes.map((c) => <div key={c}>{NOMS_CAUSES[c]}</div>)}</dd>
+              </>
+            )}
+            {nuit.raisonsLever.length > 0 && (
+              <>
+                <dt>Retard le matin</dt>
+                <dd>
+                  {nuit.raisonsLever.includes('rien')
+                    ? 'Aucun'
+                    : nuit.raisonsLever.map((r) => <div key={r}>{NOMS_RAISONS_LEVER[r]}</div>)}
+                </dd>
               </>
             )}
           </dl>

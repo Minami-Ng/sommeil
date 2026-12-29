@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, puis textes simples. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, puis raisons détaillées. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -38,7 +38,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `types.ts` : modèle de données (nuit, facteurs, objectif, cible)
 - `temps.ts` : dates, heures, fuseaux, changement d'heure
 - `calculs.ts` : durées, efficacité, retard, régularité
-- `causes.ts` : familles et répartition des causes
+- `causes.ts` : familles et comptage des raisons, le soir et au lever
 - `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
 - `plan.ts` : règles du plan progressif
 - `soir.ts` : ce que montre Aujourd'hui (soirée en cours, cible, routine, action du soir)
@@ -53,7 +53,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `fabrique.ts` : nuits fictives, pour les tests seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
-- `base.ts` : base Dexie `sommeil`, version 2 (tables `nuits` et `reglages`), avec ses migrations
+- `base.ts` : base Dexie `sommeil`, version 3 (tables `nuits` et `reglages`), avec ses migrations
 - `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
 - `csv.ts` : export CSV
 - `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
@@ -67,7 +67,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 ### 1. Saisie du matin
 - Mise au lit, heure où j'ai essayé de dormir, minutes pour m'endormir, nombre et durée totale des réveils, réveil final, sortie du lit, qualité de 1 à 5, note facultative.
-- « Qu'est-ce qui a retardé ton sommeil ? », plusieurs choix : rien / occupé / pas sommeil / au lit sans dormir / autre.
+- « Qu'est-ce qui a retardé ton sommeil ? », plusieurs choix : rien / une activité (vidéos, réseaux, jeux, lecture…) / pas sommeil / du mal à m'endormir / autre.
+- « As-tu quitté ton lit plus tard que prévu ? » : non, ou oui et pourquoi.
 - Facteurs facultatifs : dernier café (heure), alcool, sport (heure), écran ou jeu dans la dernière heure, sieste (durée), 2 facteurs personnalisables.
 - Heures préremplies avec les valeurs habituelles. Nuit passée corrigeable, nuit sautée possible, jamais de message culpabilisant.
 
@@ -185,7 +186,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Difficultés durables** : 3 nuits difficiles ou plus dans au moins 10 des 13 dernières semaines, dont une il y a environ 3 mois.
 - **Ajouter un conseil** : ouvrir la page source et y lire la phrase qui le justifie. Ne rien écrire de plus que ce qu'elle dit.
 - **`changerReglages`** : passer une fonction quand la nouvelle valeur dépend de l'ancienne.
-- **Migration publiée = figée** : pour changer la structure, ajouter `version(3)` avec son test, et augmenter la version du fichier de sauvegarde en continuant de lire les anciennes.
+- **Migration publiée = figée** : pour changer la structure, ajouter une nouvelle `version(…)` avec son test, et augmenter la version du fichier de sauvegarde en continuant de lire les anciennes.
 
 ### Précisées pendant l'étape 6
 - **Exemple** : ouvert depuis Tendances, en lecture seule, avec un bandeau toujours visible. La saisie, les réglages et les sauvegardes ne lisent que la base `sommeil`. Une base `sommeil-exemple` restée là (app fermée en plein exemple) est effacée à la visite suivante de Tendances.
@@ -221,6 +222,16 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Bienvenue** : trois phrases, vues seulement tant qu'aucune nuit n'est notée.
 - **Menu** : un dessin et un mot, jamais un dessin seul.
 - **Conseils** : reformulés sans rien ajouter à ce que dit la source.
+
+### Raisons détaillées (après la V1)
+- **Pourquoi** : « Je faisais autre chose » ne disait pas quoi. La liste suit les activités les plus citées dans les enquêtes (téléphone, réseaux, vidéos, confort du lit, alarme repoussée).
+- **Les deux familles restent** : toutes les activités (`ACTIVITES`) comptent comme « occupé », les deux raisons `SANS_SOMMEIL` comme « endormissement ». Une nouvelle activité s'ajoute dans `types.ts` et `format.ts`, et dans `ECRANS` (`causes.ts`) si c'est un écran.
+- **`occupe` = « Autre activité »** : aussi la réponse des nuits notées avant la liste détaillée. Ne pas la supprimer.
+- **Noms courts** : deux ou trois choix par ligne sur 375 px, et toute la question sur un seul écran.
+- **Lever** (`raisonsLever`) : liste cachée tant qu'on n'a pas répondu « Oui ». « Non » s'enregistre `rien`. « Oui » sans raison ne s'enregistre pas : le temps entre Réveil et Debout le montre déjà. Pas de question pour une nuit blanche.
+- **Conseil « Éteins tes écrans »** : seulement après des activités sur écran (`retardeParUnEcran`), pas après un livre ou une soirée entre amis.
+- **CSV** : `cause_occupe` garde son sens (une activité, quelle qu'elle soit). S'ajoutent `cause_videos`, `cause_reseaux`… et `lever_…`.
+- **Base et sauvegarde version 3** : les anciennes nuits reçoivent une liste vide (« pas répondu »). Les fichiers de version 1 et 2 se restaurent toujours.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

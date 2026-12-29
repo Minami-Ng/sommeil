@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { Dexie } from 'dexie';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from '../domaine/fabrique';
-import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Nuit, type Reglages } from '../domaine/types';
+import { CAUSES, FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Nuit, type Reglages } from '../domaine/types';
 import {
   BaseSommeil,
   changerReglages,
@@ -19,7 +19,8 @@ import { ecrireSauvegarde, lireSauvegarde, rappelSauvegarde } from './sauvegarde
 const NUITS: Nuit[] = [
   ...semaine('2026-06-09', ['23:00', '00:30', '04:00'], { reveilFinal: '11:00', sortieDuLit: '11:10' }),
   nuit({
-    causes: ['occupe', 'au-lit-sans-dormir'],
+    causes: ['videos', 'au-lit-sans-dormir'],
+    raisonsLever: ['reseaux', 'bien-au-lit'],
     qualite: 2,
     note: 'Bruit, "voisins"\net chaleur é',
     facteurs: {
@@ -47,6 +48,15 @@ const REGLAGES: Reglages = {
   casesFaites: { jour: '2026-06-10', cases: ['Volets fermés'] },
   signes: { respiration: false, somnolenceVolant: null },
 };
+/** Des nuits telles que l'app les enregistrait avant les raisons détaillées. */
+const NUITS_V2 = [
+  ...semaine('2026-06-09', ['23:00', '00:30'], { causes: ['occupe', 'pas-sommeil'], qualite: 3, note: 'bruit' }),
+  nuit({ causes: ['autre'] }),
+].map(({ raisonsLever: _absentes, ...n }) => n);
+const BLANCHE = nuitBlanche({ dateReveil: '2026-06-11', causes: ['occupe'] });
+/** Les mêmes après la mise à jour : seulement « pas répondu » en plus. */
+const NUITS_V2_A_JOUR = [...NUITS_V2.map((n) => ({ ...n, raisonsLever: [] })), BLANCHE];
+
 /** Ce que l'app enregistrait dans les réglages avant l'étape 5. */
 const REGLAGES_V1 = {
   facteursPersonnalises: [{ id: 'f1', nom: 'Lecture', actif: true }],
@@ -115,46 +125,49 @@ test('deux réponses données en même temps sont gardées toutes les deux', asy
   await b.delete();
 });
 
-describe('passage de la version 1 à la version 2', () => {
+describe('mise à jour d’une ancienne base', () => {
   afterEach(() => Dexie.delete('ancienne'));
 
-  /** Fabrique une base telle que l'app publiée à l'étape 4 l'a laissée sur le téléphone. */
-  const ancienneBase = async (reglages: object | null) => {
-    const v1 = new Dexie('ancienne');
-    v1.version(1).stores({ nuits: 'dateReveil', reglages: 'cle' });
-    await v1.table('nuits').bulkAdd(NUITS);
-    if (reglages) await v1.table('reglages').add({ ...reglages, cle: 'principal' });
-    v1.close();
+  /** Fabrique une base telle qu'une version publiée de l'app l'a laissée sur le téléphone. */
+  const ancienneBase = async (version: 1 | 2, reglages: object | null) => {
+    const ancienne = new Dexie('ancienne');
+    ancienne.version(version).stores({ nuits: 'dateReveil', reglages: 'cle' });
+    await ancienne.table('nuits').bulkAdd([...NUITS_V2, BLANCHE]);
+    if (reglages) await ancienne.table('reglages').add({ ...reglages, cle: 'principal' });
+    ancienne.close();
   };
 
-  test('aucune nuit ni aucun réglage perdu', async () => {
-    await ancienneBase(REGLAGES_V1);
+  test.each<[1 | 2, object | null, Reglages]>([
+    [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
+    [1, null, REGLAGES_PAR_DEFAUT],
+    [2, REGLAGES, REGLAGES],
+    [2, null, REGLAGES_PAR_DEFAUT],
+  ])('depuis la version %i : aucune nuit ni aucun réglage perdu', async (version, avant, apres) => {
+    await ancienneBase(version, avant);
     const b = new BaseSommeil('ancienne');
-    expect(await lireTout(b)).toEqual({ nuits: NUITS, reglages: { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 } });
-    expect(b.verno).toBe(2);
+    expect(await lireTout(b)).toEqual({ nuits: NUITS_V2_A_JOUR, reglages: apres });
+    expect(b.verno).toBe(3);
     b.close();
-    // Rouvrir ne relance pas la migration.
+  });
+
+  test('rouvrir ne relance pas la mise à jour', async () => {
+    await ancienneBase(1, REGLAGES_V1);
+    const b = new BaseSommeil('ancienne');
+    await changerReglages({ casesDuSoir: [] }, b);
+    await b.nuits.put(nuit({ raisonsLever: ['reseaux'] }));
+    b.close();
     const encore = new BaseSommeil('ancienne');
-    await changerReglages({ casesDuSoir: [] }, encore);
+    expect((await lireReglages(encore)).casesDuSoir).toEqual([]);
+    expect(await encore.nuits.get('2026-06-10')).toEqual(nuit({ raisonsLever: ['reseaux'] }));
     encore.close();
-    const derniere = new BaseSommeil('ancienne');
-    expect((await lireReglages(derniere)).casesDuSoir).toEqual([]);
-    derniere.close();
   });
 
-  test('sans réglages enregistrés : valeurs par défaut', async () => {
-    await ancienneBase(null);
-    const b = new BaseSommeil('ancienne');
-    expect(await lireTout(b)).toEqual({ nuits: NUITS, reglages: REGLAGES_PAR_DEFAUT });
-    b.close();
-  });
-
-  test('un fichier de sauvegarde de version 1 se restaure', () => {
-    const fichier = JSON.stringify({ application: 'sommeil', version: 1, exporteLe: '2026-06-11', nuits: NUITS, reglages: REGLAGES_V1 });
-    expect(lireSauvegarde(fichier)).toEqual({
-      ok: true,
-      contenu: { nuits: NUITS, reglages: { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 } },
-    });
+  test.each<[number, object, Reglages]>([
+    [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
+    [2, REGLAGES, REGLAGES],
+  ])('un fichier de sauvegarde de version %i se restaure', (version, avant, reglages) => {
+    const fichier = { application: 'sommeil', version, exporteLe: '2026-06-11', nuits: [...NUITS_V2, BLANCHE], reglages: avant };
+    expect(lireSauvegarde(JSON.stringify(fichier))).toEqual({ ok: true, contenu: { nuits: NUITS_V2_A_JOUR, reglages } });
   });
 });
 
@@ -206,6 +219,8 @@ describe('fichiers refusés', () => {
     ['mauvais type', avec({ nuits: [{ ...nuit(), minutesEndormissement: '15' }] })],
     ['nuit impossible', avec({ nuits: [nuit({ minutesEndormissement: 900 })] })],
     ['cause inconnue', avec({ nuits: [{ ...nuit(), causes: ['pluie'] }] })],
+    ['raison du lever inconnue', avec({ nuits: [{ ...nuit(), raisonsLever: ['pluie'] }] })],
+    ['raisons du lever absentes', avec({ nuits: [{ ...nuit(), raisonsLever: undefined }] })],
     ['date en double', avec({ nuits: [nuit(), nuit()] })],
     ['réglages absents', avec({ reglages: null })],
     ['réglages incomplets', avec({ reglages: REGLAGES_V1 })],
@@ -244,6 +259,21 @@ describe('CSV', () => {
     expect([lire('cause_occupe'), lire('cause_au_lit_sans_dormir')]).toEqual(['1', '0']);
     expect([lire('cafe'), lire('cafe_heure'), lire('alcool'), lire('sport')]).toEqual(['0', '', '1', '']);
     expect(lire('facteur: Lecture')).toBe('');
+  });
+
+  test('raisons détaillées : `cause_occupe` veut toujours dire « une activité »', () => {
+    const [entete, ...reste] = lignes([
+      nuit({ causes: ['videos'], raisonsLever: ['reseaux'] }),
+      nuit({ causes: ['occupe'] }),
+      nuitBlanche({ causes: ['pas-sommeil'] }),
+    ]);
+    const colonnes = entete!.split(',');
+    const lire = (nom: string) => reste.slice(0, 3).map((l) => l.split(',')[colonnes.indexOf(nom)]);
+    expect(lire('cause_occupe')).toEqual(['1', '1', '0']);
+    expect(lire('cause_videos')).toEqual(['1', '0', '0']);
+    expect(lire('lever_reseaux')).toEqual(['1', '', '']);
+    expect(lire('lever_rien')).toEqual(['0', '', '']);
+    for (const c of CAUSES) expect(colonnes).toContain(`cause_${c.replaceAll('-', '_')}`);
   });
 
   test('guillemets, virgules et retours à la ligne dans une note', () => {

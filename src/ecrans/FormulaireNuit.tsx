@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  basculerCause,
   brouillonDepuis,
   champsManquants,
   changerHeure,
@@ -10,15 +9,44 @@ import {
   type ChampHeure,
   type ChampManquant,
 } from '../domaine/brouillon';
+import { basculerRaison } from '../domaine/causes';
 import { heuresHabituelles } from '../domaine/habitudes';
-import { CAUSES, type DateLocale, type Facteurs, type Nuit, type Reglages } from '../domaine/types';
+import {
+  ACTIVITES,
+  ACTIVITES_DU_MATIN,
+  MAL_A_SE_LEVER,
+  SANS_SOMMEIL,
+  type Cause,
+  type DateLocale,
+  type Facteurs,
+  type Nuit,
+  type RaisonLever,
+  type Reglages,
+} from '../domaine/types';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 import { base } from '../donnees/base';
 import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
-import { NOMS_CAUSES, QUALITES, QUESTIONS_FACTEURS } from './format';
+import { NOMS_CAUSES, NOMS_RAISONS_LEVER, QUALITES, QUESTIONS_FACTEURS } from './format';
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90] as const;
 const NOMBRE_REVEILS = [0, 1, 2, 3, 4, 5] as const;
+
+/** Les raisons, rangées par famille. Sans titre : celles qui n'appartiennent à aucune. */
+interface Famille<T> {
+  titre?: string;
+  choix: readonly T[];
+}
+const RAISONS_DU_SOIR: Famille<Cause>[] = [
+  { choix: ['rien'] },
+  { titre: 'Je faisais autre chose', choix: ACTIVITES },
+  { titre: 'Le sommeil ne venait pas', choix: SANS_SOMMEIL },
+  { choix: ['autre'] },
+];
+const RAISONS_DU_MATIN: Famille<RaisonLever>[] = [
+  { titre: 'Je faisais autre chose', choix: ACTIVITES_DU_MATIN },
+  { titre: "J'avais du mal à me lever", choix: MAL_A_SE_LEVER },
+  { choix: ['autre'] },
+];
 
 const MANQUANTS: Record<ChampManquant, string> = {
   minutesEndormissement: 'Choisis un nombre de minutes, même à peu près.',
@@ -138,17 +166,10 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       )}
 
       <section className="carte">
-        <Groupe
-          titre="Qu'est-ce qui a retardé ton sommeil ?"
-          aide="Plusieurs réponses possibles. « Autre chose » : un jeu, ton téléphone, une sortie…"
-          erreur={erreurDe('causes')}
-        >
-          {CAUSES.map((c) => (
-            <Puce key={c} active={b.causes.includes(c)} onClick={() => changer({ causes: basculerCause(b.causes, c) })}>
-              {NOMS_CAUSES[c]}
-            </Puce>
-          ))}
+        <Groupe titre="Qu'est-ce qui a retardé ton sommeil ?" aide="Plusieurs réponses possibles." erreur={erreurDe('causes')}>
+          <Raisons familles={RAISONS_DU_SOIR} noms={NOMS_CAUSES} valeur={b.causes} onChange={(causes) => changer({ causes })} />
         </Groupe>
+        {!b.pasDormi && <LeverTardif raisons={b.raisonsLever} onChange={(raisonsLever) => changer({ raisonsLever })} />}
         <Groupe titre="Comment as-tu dormi ?" erreur={erreurDe('qualite')}>
           {QUALITES.map((nom, i) => (
             <Puce key={nom} active={b.qualite === i + 1} onClick={() => changer({ qualite: b.qualite === i + 1 ? null : i + 1 })}>
@@ -184,6 +205,45 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         </button>
       </div>
     </form>
+  );
+}
+
+function Raisons<T extends string>(props: {
+  familles: readonly Famille<T>[];
+  noms: Record<T, string>;
+  valeur: readonly T[];
+  onChange: (v: T[]) => void;
+}) {
+  const { valeur, onChange } = props;
+  return props.familles.map((f, i) => (
+    <div key={i} role="group" aria-label={f.titre}>
+      {f.titre && <p className="famille">{f.titre} :</p>}
+      <div className="puces">
+        {f.choix.map((c) => (
+          <Puce key={c} active={valeur.includes(c)} onClick={() => onChange(basculerRaison(valeur, c))}>
+            {props.noms[c]}
+          </Puce>
+        ))}
+      </div>
+    </div>
+  ));
+}
+
+/** « Non » s'enregistre comme « rien ». « Oui » ouvre la liste, et seules les raisons choisies sont gardées. */
+function LeverTardif({ raisons, onChange }: { raisons: RaisonLever[]; onChange: (v: RaisonLever[]) => void }) {
+  const nonDit = raisons.length === 0;
+  const [ouvert, setOuvert] = useState(!nonDit && !raisons.includes('rien'));
+  return (
+    <OuiNon
+      titre="As-tu quitté ton lit plus tard que prévu ?"
+      valeur={ouvert ? true : nonDit ? null : false}
+      onChange={(v) => {
+        setOuvert(v === true);
+        onChange(v === false ? ['rien'] : []);
+      }}
+    >
+      <Raisons familles={RAISONS_DU_MATIN} noms={NOMS_RAISONS_LEVER} valeur={raisons} onChange={onChange} />
+    </OuiNon>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { regularite } from '../domaine/calculs';
-import { repartitionCauses } from '../domaine/causes';
+import { activiteDuMatin, famillesDeCauses, repartitionCauses, repartitionLever, type Comptage } from '../domaine/causes';
 import { enHeure } from '../domaine/temps';
 import {
   PERIODES,
@@ -11,13 +11,13 @@ import {
   type JourDeTendance,
   type Periode,
 } from '../domaine/tendances';
-import { CAUSES, type Cause, type DateLocale, type Nuit } from '../domaine/types';
+import type { Cause, DateLocale, Nuit } from '../domaine/types';
 import { effacerExemple, ouvrirExemple } from '../donnees/exemple';
 import type { Contenu } from '../donnees/sauvegarde';
 import { Puce } from './champs';
 import { Comparaisons } from './Comparaisons';
 import { Loir } from './Loir';
-import { NOMS_CAUSES, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
+import { NOMS_CAUSES, NOMS_RAISONS_LEVER, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
 
 interface Props extends Contenu {
@@ -111,6 +111,7 @@ export function Tendances(props: Props) {
           <Horaires {...vue} nuits={nuits} jour={jour} />
           <Retards {...vue} />
           <Causes nuits={notees} />
+          <RaisonsDuLever nuits={notees} />
           <SemaineEtWeekend jours={jours} />
           <Efficacite {...vue} />
           <Chiffres jours={jours} />
@@ -336,35 +337,45 @@ function enAvance(minutes: number): string {
   return m < 0 ? `${duree(-m)} en avance` : duree(m);
 }
 
-const FAMILLES: Record<Cause, string> = {
-  occupe: 'occupe',
-  'pas-sommeil': 'endormissement',
-  'au-lit-sans-dormir': 'endormissement',
-  rien: 'neutre',
-  autre: 'neutre',
-};
+function couleurDeCause(cause: Cause): string {
+  const { comportement, endormissement } = famillesDeCauses([cause]);
+  return comportement ? 'occupe' : endormissement ? 'endormissement' : 'neutre';
+}
+
+/** Une barre par raison notée, de la plus fréquente à la plus rare. */
+function BarresDeRaisons<T extends string>(props: {
+  comptage: Comptage<T>;
+  noms: Record<T, string>;
+  couleur: (raison: T) => string;
+}) {
+  const { parRaison } = props.comptage;
+  const lignes = (Object.keys(parRaison) as T[]).filter((r) => parRaison[r] > 0).sort((a, b) => parRaison[b] - parRaison[a]);
+  return (
+    <ul className="barres">
+      {lignes.map((r) => (
+        <li key={r}>
+          <span>{props.noms[r]}</span>
+          <span className="piste">
+            <i className={props.couleur(r)} style={{ width: `${(parRaison[r] / parRaison[lignes[0]!]) * 100}%` }} />
+          </span>
+          <b>{parRaison[r]}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Causes({ nuits }: { nuits: Nuit[] }) {
-  const { nombreNuits, parCause, comportement, endormissement, lesDeux } = repartitionCauses(nuits);
-  const lignes = CAUSES.filter((c) => parCause[c] > 0).sort((a, b) => parCause[b] - parCause[a]);
+  const repartition = repartitionCauses(nuits);
+  const { nombreNuits, comportement, endormissement, lesDeux } = repartition;
   return (
     <section className="carte">
-      <h2>Tes raisons, notées le matin</h2>
+      <h2>Tes raisons de dormir plus tard</h2>
       {nombreNuits === 0 ? (
         <p className="discret">Aucune raison notée sur cette période.</p>
       ) : (
         <>
-          <ul className="barres">
-            {lignes.map((c) => (
-              <li key={c}>
-                <span>{NOMS_CAUSES[c]}</span>
-                <span className="piste">
-                  <i className={FAMILLES[c]} style={{ width: `${(parCause[c] / parCause[lignes[0]!]) * 100}%` }} />
-                </span>
-                <b>{parCause[c]}</b>
-              </li>
-            ))}
-          </ul>
+          <BarresDeRaisons comptage={repartition} noms={{ ...NOMS_CAUSES, rien: NOMS_RAISONS_LEVER.rien }} couleur={couleurDeCause} />
           <Legende>
             <Cle classe="occupe">tu faisais autre chose : {nuitsNotees(comportement)}</Cle>
             <Cle classe="endormissement">le sommeil ne venait pas : {nuitsNotees(endormissement)}</Cle>
@@ -375,6 +386,26 @@ function Causes({ nuits }: { nuits: Nuit[] }) {
           </p>
         </>
       )}
+    </section>
+  );
+}
+
+/** Absente tant que la question n'a reçu aucune réponse : elle est facultative. */
+function RaisonsDuLever({ nuits }: { nuits: Nuit[] }) {
+  const comptage = repartitionLever(nuits);
+  if (comptage.nombreNuits === 0) return null;
+  return (
+    <section className="carte">
+      <h2>Tes raisons de te lever plus tard</h2>
+      <BarresDeRaisons
+        comptage={comptage}
+        noms={NOMS_RAISONS_LEVER}
+        couleur={(r) => (activiteDuMatin(r) ? 'occupe' : 'neutre')}
+      />
+      <Legende>
+        <Cle classe="occupe">tu faisais autre chose</Cle>
+      </Legende>
+      <p className="discret">Sur {nuitsNotees(comptage.nombreNuits)} avec une réponse. Un matin peut avoir plusieurs raisons.</p>
     </section>
   );
 }

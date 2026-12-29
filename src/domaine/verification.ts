@@ -29,9 +29,8 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
   if (nuit.qualite !== null && !(entierPositif(nuit.qualite) && nuit.qualite >= 1 && nuit.qualite <= 5)) {
     erreur('qualite', 'La qualité va de 1 à 5.');
   }
-  if (nuit.causes.includes('rien') && nuit.causes.length > 1) {
-    erreur('causes', 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».');
-  }
+  const rienEtAutre = 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».';
+  if (nuit.causes.includes('rien') && nuit.causes.length > 1) erreur('causes', rienEtAutre);
   for (const champ of ['dernierCafe', 'sport'] as const) {
     const valeur = nuit.facteurs[champ];
     if (valeur !== null && valeur !== 'aucun' && !heureValide(valeur)) {
@@ -51,6 +50,7 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
     if (nuit.nombreReveils === 0 && nuit.minutesReveils > 0) {
       erreur('nombreReveils', 'Tu as noté des minutes sans dormir, mais aucun réveil.');
     }
+    if (nuit.raisonsLever.includes('rien') && nuit.raisonsLever.length > 1) erreur('raisonsLever', rienEtAutre);
     // L'ordre des heures ne se vérifie que si chaque champ est déjà valide.
     if (problemes.length === 0) problemes.push(...verifierOrdre(nuit));
   }

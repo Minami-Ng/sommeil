@@ -4,7 +4,7 @@
 // Corriger la dernière nuit corrige donc aussi la cible, et recalculer deux fois ne change rien.
 
 import { NUITS_MINIMUM, estDormie, moyenne, nuitsDeLaPeriode, placerNuit, regularite } from './calculs';
-import { famillesDeCauses } from './causes';
+import { retardeParUnEcran } from './causes';
 import type { IdConseil } from './conseils';
 import { cibleEnVigueur, cibleInitiale, evaluerPlan, type Decision } from './plan';
 import { MINUTES_PAR_JOUR, ajouterJours, dureeEnMinutes, ecartHoraire, enHeure, enMinutes, joursEntre } from './temps';
@@ -145,7 +145,7 @@ export function nommerCase(cases: readonly string[], index: number, saisie: stri
 const LEVER_IRREGULIER = 60;
 /** Temps moyen passé au lit avant d'essayer de dormir. */
 const LONGTEMPS_AU_LIT = 15;
-const NUITS_OCCUPEES = 2;
+const NUITS_SUR_ECRAN = 2;
 
 /**
  * Dans l'ordre : le sommeil qui ne vient pas (règle 1 du plan), le lever régulier,
@@ -164,8 +164,8 @@ export function actionDuSoir(nuits: readonly Nuit[], plan: PlanDuSoir, jour: Dat
   );
   if (avantEssai !== null && avantEssai >= LONGTEMPS_AU_LIT) return 'telephone-hors-du-lit';
 
-  const occupees = semaine.filter((n) => famillesDeCauses(n.causes).comportement).length;
-  if (occupees >= NUITS_OCCUPEES) return 'fin-des-activites';
+  const surEcran = semaine.filter((n) => retardeParUnEcran(n.causes)).length;
+  if (surEcran >= NUITS_SUR_ECRAN) return 'fin-des-activites';
   return 'heure-du-coucher';
 }
 

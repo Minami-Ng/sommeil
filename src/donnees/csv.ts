@@ -3,14 +3,18 @@
 // - Oui / non = 1 / 0 ; case vide = pas répondu.
 
 import { decomposerRetard, efficacite, estDormie, tempsAuLit, tempsDeSommeil } from '../domaine/calculs';
-import { CAUSES, type FacteurPersonnalise, type Nuit } from '../domaine/types';
+import { famillesDeCauses } from '../domaine/causes';
+import { CAUSES, RAISONS_LEVER, type Cause, type FacteurPersonnalise, type Nuit } from '../domaine/types';
 
 type Valeur = string | number | boolean | null;
 type Colonne = [nom: string, valeur: (n: Nuit) => Valeur];
 
 const siDormie = (lire: (n: Extract<Nuit, { type: 'dormie' }>) => Valeur) => (n: Nuit) =>
   estDormie(n) ? lire(n) : null;
-const siRepondu = (n: Nuit, valeur: Valeur) => (n.causes.length > 0 ? valeur : null);
+const siRepondu = (reponses: readonly string[], valeur: Valeur) => (reponses.length > 0 ? valeur : null);
+const nomDeColonne = (prefixe: string, raison: string) => `${prefixe}_${raison.replaceAll('-', '_')}`;
+/** `cause_occupe` garde son sens d'origine : une activité, quelle qu'elle soit. Les autres colonnes la précisent. */
+const aLieu = (n: Nuit, c: Cause) => (c === 'occupe' ? famillesDeCauses(n.causes).comportement : n.causes.includes(c));
 const aEuLieu = (v: string | null) => (v === null ? null : v !== 'aucun');
 const heureSeule = (v: string | null) => (v === 'aucun' ? null : v);
 
@@ -29,7 +33,11 @@ const COLONNES: Colonne[] = [
   ['temps_sommeil_min', tempsDeSommeil],
   ['efficacite_pct', (n) => arrondi(efficacite(n))],
   ['qualite', (n) => n.qualite],
-  ...CAUSES.map((c): Colonne => [`cause_${c.replaceAll('-', '_')}`, (n) => siRepondu(n, n.causes.includes(c))]),
+  ...CAUSES.map((c): Colonne => [nomDeColonne('cause', c), (n) => siRepondu(n.causes, aLieu(n, c))]),
+  ...RAISONS_LEVER.map((r): Colonne => [
+    nomDeColonne('lever', r),
+    siDormie((n) => siRepondu(n.raisonsLever, n.raisonsLever.includes(r))),
+  ]),
   ['cafe', (n) => aEuLieu(n.facteurs.dernierCafe)],
   ['cafe_heure', (n) => heureSeule(n.facteurs.dernierCafe)],
   ['alcool', (n) => n.facteurs.alcool],

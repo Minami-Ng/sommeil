@@ -32,6 +32,12 @@ export class BaseSommeil extends Dexie {
         });
       }),
     );
+    // Raisons du lever tardif : « pas répondu » pour les nuits déjà notées. Rien d'autre ne change.
+    this.version(3).upgrade((t) =>
+      t.table('nuits').toCollection().modify((nuit) => {
+        if (nuit.type === 'dormie') nuit.raisonsLever = [];
+      }),
+    );
   }
 }
 

@@ -3,6 +3,7 @@
 import { dateValide, heureValide, joursEntre } from '../domaine/temps';
 import {
   CAUSES,
+  RAISONS_LEVER,
   REGLAGES_PAR_DEFAUT,
   type Cause,
   type Cible,
@@ -12,14 +13,19 @@ import {
   type Heure,
   type Nuit,
   type Objectif,
+  type RaisonLever,
   type Reglages,
 } from '../domaine/types';
 import { CASES_MAX } from '../domaine/soir';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 
 export const JOURS_ENTRE_SAUVEGARDES = 14;
-/** Version 2 (étape 5) : objectif, plan, routine et signes. Les fichiers de version 1 restent lisibles. */
-const VERSION = 2;
+/**
+ * Version 2 (étape 5) : objectif, plan, routine et signes.
+ * Version 3 : raisons détaillées du soir, et raisons du lever. Les fichiers plus anciens restent lisibles.
+ */
+const VERSION = 3;
+const VERSIONS_LISIBLES: readonly unknown[] = [1, 2, VERSION];
 
 export interface Contenu {
   nuits: Nuit[];
@@ -55,13 +61,14 @@ export function lireSauvegarde(texte: string): Lecture {
   if (!estObjet(fichier) || fichier.application !== 'sommeil' || !Array.isArray(fichier.nuits)) {
     return { ok: false, erreur: "Ce fichier ne vient pas de l'app Sommeil." };
   }
-  if (fichier.version !== 1 && fichier.version !== VERSION) {
+  if (!VERSIONS_LISIBLES.includes(fichier.version)) {
     return { ok: false, erreur: "Cette sauvegarde vient d'une autre version de l'app." };
   }
+  const version = fichier.version as number;
   const nuits: Nuit[] = [];
   const dates = new Set<string>();
   for (const [i, brute] of fichier.nuits.entries()) {
-    const nuit = lireNuit(brute);
+    const nuit = lireNuit(brute, version);
     if (!nuit || !estEnregistrable(verifierNuit(nuit, '9999-12-31'))) {
       const date = estObjet(brute) && typeof brute.dateReveil === 'string' ? brute.dateReveil : `n° ${i + 1}`;
       return { ok: false, erreur: `La nuit ${date} est illisible. Rien n'a été modifié.` };
@@ -72,7 +79,7 @@ export function lireSauvegarde(texte: string): Lecture {
     dates.add(nuit.dateReveil);
     nuits.push(nuit);
   }
-  const reglages = lireReglagesBruts(fichier.reglages, fichier.version);
+  const reglages = lireReglagesBruts(fichier.reglages, version);
   if (!reglages) return { ok: false, erreur: "Les réglages sont illisibles. Rien n'a été modifié." };
   return { ok: true, contenu: { nuits, reglages } };
 }
@@ -102,8 +109,9 @@ const estNombre = (x: unknown): x is number => typeof x === 'number';
 const nulOu = <T>(x: unknown, test: (x: unknown) => x is T): x is T | null => x === null || test(x);
 const estBooleen = (x: unknown): x is boolean => typeof x === 'boolean';
 const estCause = (x: unknown): x is Cause => CAUSES.includes(x as Cause);
+const estRaisonLever = (x: unknown): x is RaisonLever => RAISONS_LEVER.includes(x as RaisonLever);
 
-function lireNuit(x: unknown): Nuit | null {
+function lireNuit(x: unknown, version: number): Nuit | null {
   if (!estObjet(x)) return null;
   const { dateReveil, fuseau, causes, qualite, note } = x;
   const facteurs = lireFacteurs(x.facteurs);
@@ -117,6 +125,8 @@ function lireNuit(x: unknown): Nuit | null {
   const { minutesEndormissement, nombreReveils, minutesReveils } = x;
   if (!estTexte(miseAuLit) || !estTexte(essaiDormir)) return null;
   if (!estTexte(reveilFinal) || !estTexte(sortieDuLit)) return null;
+  const raisonsLever = version < 3 ? [] : x.raisonsLever;
+  if (!Array.isArray(raisonsLever) || !raisonsLever.every(estRaisonLever)) return null;
   if (!estNombre(minutesEndormissement) || !estNombre(nombreReveils) || !estNombre(minutesReveils)) return null;
   return {
     ...commun,
@@ -128,6 +138,7 @@ function lireNuit(x: unknown): Nuit | null {
     minutesReveils,
     reveilFinal,
     sortieDuLit,
+    raisonsLever,
   };
 }
 

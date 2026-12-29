@@ -24,6 +24,7 @@ export function nuit(modifs: Partial<NuitDormie> = {}): NuitDormie {
     minutesReveils: 0,
     reveilFinal: '07:00',
     sortieDuLit: '07:00',
+    raisonsLever: [],
     ...modifs,
   };
 }
