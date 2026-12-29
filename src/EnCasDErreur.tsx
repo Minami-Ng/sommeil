@@ -14,7 +14,7 @@ export class EnCasDErreur extends Component<{ children: ReactNode }, { erreur: E
       <main>
         <h1>L'app n'a pas pu s'ouvrir</h1>
         <p>Tes nuits n'ont pas été effacées. Ferme l'app puis ouvre-la de nouveau.</p>
-        <p className="discret">Détail : {this.state.erreur.message}</p>
+        <p className="discret">Détail technique : {this.state.erreur.message}</p>
       </main>
     );
   }

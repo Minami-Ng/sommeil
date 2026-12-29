@@ -12,11 +12,19 @@ export function Puce(props: { active: boolean; onClick: () => void; children: Re
   );
 }
 
-export function Groupe(props: { titre: string; id?: string; erreur?: string | undefined; children: ReactNode }) {
+export function Groupe(props: {
+  titre: string;
+  id?: string;
+  /** Précision courte sous la question. */
+  aide?: string;
+  erreur?: string | undefined;
+  children: ReactNode;
+}) {
   const idTitre = useId();
   return (
     <div className="groupe" id={props.id} role="group" aria-labelledby={idTitre}>
       <h3 id={idTitre}>{props.titre}</h3>
+      {props.aide && <p className="aide">{props.aide}</p>}
       <div className="puces">{props.children}</div>
       {props.erreur && <p className="erreur">{props.erreur}</p>}
     </div>
@@ -48,7 +56,7 @@ export function LigneHeure(props: {
 export function ListeDeSources({ sources }: { sources: readonly Source[] }) {
   return (
     <p className="discret">
-      {sources.length > 1 ? 'Sources : ' : 'Source : '}
+      {sources.length > 1 ? 'Sources : ' : 'Source : '}
       {sources.map((s, i) => (
         <span key={s.url}>
           {i > 0 && ' ; '}
@@ -87,6 +95,7 @@ export function ChampTexte(props: { titre: string; valeur: string; exemple: stri
 /** Quelques valeurs en un appui, plus « Autre » pour un nombre précis. */
 export function ChoixNombre(props: {
   titre: string;
+  aide?: string;
   id: string;
   valeurs: readonly number[];
   unite: string;
@@ -97,7 +106,7 @@ export function ChoixNombre(props: {
   const { valeurs, valeur, onChange, unite } = props;
   const [saisieLibre, setSaisieLibre] = useState(valeur !== null && !valeurs.includes(valeur));
   return (
-    <Groupe titre={props.titre} id={props.id} erreur={props.erreur}>
+    <Groupe titre={props.titre} id={props.id} {...(props.aide && { aide: props.aide })} erreur={props.erreur}>
       {valeurs.map((v) => (
         <Puce
           key={v}
@@ -122,7 +131,7 @@ export function ChoixNombre(props: {
       </Puce>
       {saisieLibre && (
         <label className="ligne">
-          <span>Nombre ({unite})</span>
+          <span>Combien ? ({unite})</span>
           <input
             type="number"
             inputMode="numeric"

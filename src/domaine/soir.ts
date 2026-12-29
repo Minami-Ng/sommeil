@@ -8,7 +8,7 @@ import { famillesDeCauses } from './causes';
 import type { IdConseil } from './conseils';
 import { cibleEnVigueur, cibleInitiale, evaluerPlan, type Decision } from './plan';
 import { MINUTES_PAR_JOUR, ajouterJours, dureeEnMinutes, ecartHoraire, enHeure, enMinutes, joursEntre } from './temps';
-import type { Cible, DateLocale, Heure, Nuit, Reglages, Routine } from './types';
+import { REGLAGES_PAR_DEFAUT, type Cible, type DateLocale, type Heure, type Nuit, type Reglages, type Routine } from './types';
 
 /** La soirée ne s'arrête pas à minuit : une journée va de 5 h à 5 h. */
 export const DEBUT_DE_JOURNEE: Heure = '05:00';
@@ -167,4 +167,21 @@ export function actionDuSoir(nuits: readonly Nuit[], plan: PlanDuSoir, jour: Dat
   const occupees = semaine.filter((n) => famillesDeCauses(n.causes).comportement).length;
   if (occupees >= NUITS_OCCUPEES) return 'fin-des-activites';
   return 'heure-du-coucher';
+}
+
+/** Les cases proposées au départ avaient d'autres noms jusqu'au 29 décembre 2026. */
+const ANCIENS_NOMS = ['Jeu ou retouche arrêtés', 'Lumières baissées', 'Téléphone hors du lit'];
+
+/**
+ * Donne leur nouveau nom aux cases de départ, sans toucher à celles que l'utilisateur a écrites.
+ * Se fait à la lecture : une ancienne sauvegarde restaurée en profite aussi.
+ */
+export function renommerCases(reglages: Reglages): Reglages {
+  const renommer = (nom: string) => REGLAGES_PAR_DEFAUT.casesDuSoir[ANCIENS_NOMS.indexOf(nom)] ?? nom;
+  const { casesDuSoir, casesFaites } = reglages;
+  return {
+    ...reglages,
+    casesDuSoir: casesDuSoir.map(renommer),
+    casesFaites: casesFaites && { ...casesFaites, cases: casesFaites.cases.map(renommer) },
+  };
 }

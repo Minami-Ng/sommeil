@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs et typographie. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, puis textes simples. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -114,11 +114,15 @@ Ne JAMAIS proposer de réduire le temps de sommeil.
 ## Design
 Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, contrastes lisibles. Ni badges, ni séries à maintenir.
 
-### Vocabulaire des écrans
-- Les quatre heures, toujours sous ces noms, y compris dans les messages d'erreur : **Mise au lit**, **Extinction des feux** (`essaiDormir`, l'heure où l'on a voulu dormir), **Réveil final**, **Sortie du lit**.
-- Libellés courts et de même forme (des noms, pas des phrases). Une aide sous le libellé seulement si l'on peut se tromper.
+### Textes des écrans
+**Règle : un ado de 15 ans comprend du premier coup, sans aide.** Un mot de spécialiste se remplace, il ne s'explique pas.
+- **Qui parle** : l'app pose ses questions et donne ses conseils en « tu » ; les réponses et les boutons parlent en « je / mon ».
+- **Accords** : ne pas écrire de participe qui oblige à choisir un genre (« réveillé(e) »). Tourner la phrase autrement.
+- **Les quatre heures**, toujours sous ces noms, y compris dans les messages d'erreur : **Au lit**, **Lumière éteinte** (`essaiDormir`, l'heure où l'on a voulu dormir), **Réveil**, **Debout**.
+- **Ne plus écrire à l'écran** (ces mots restent dans le code et dans ce fichier) : routine → *avant de dormir* ; facteurs → *ma journée d'hier* ; cible → *coucher conseillé*, *lever conseillé* ; objectif → *mon but* ; saisie → *ma nuit* ; tendances → *mes stats* ; efficacité → *temps au lit passé à dormir* ; endormissement → *temps pour t'endormir* ; causes → *raisons* ; occupé → *je faisais autre chose* ; effacer → *supprimer*.
+- Un titre dit ce qu'on trouve dessous. Une aide sous une question seulement si l'on peut se tromper.
 - Tutoiement, jamais de reproche. Une erreur dit ce qui ne va pas, puis quoi faire.
-- « Coucher » est réservé au plan (coucher cible, coucher conseillé), qui se base sur l'extinction des feux.
+- Les questions du matin sont dans `QUESTIONS_FACTEURS`, les noms courts des stats dans `NOMS_FACTEURS` (`format.ts`).
 
 ## Décisions
 
@@ -210,6 +214,13 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Graphiques** : couple #cf8540 (occupé) et #7b93ea (endormissement), revérifié pour les daltoniens sur la carte #1f1829.
 - **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
 - **Nouvelle icône** : visible seulement après réinstallation, ce qui efface les données. Ordre à suivre : sauvegarder, supprimer, réinstaller, restaurer. Les couleurs et les textes, eux, arrivent sans réinstaller.
+
+### Textes simples (après la V1)
+- **Les données ne changent pas** : mêmes champs, mêmes colonnes CSV, même format de sauvegarde. La qualité reste de 1 à 5, affichée de « Très mal » à « Très bien ».
+- **Cases du soir** : les trois noms de départ ont changé. `renommerCases` traduit les anciens à la lecture, donc aussi après la restauration d'une vieille sauvegarde. Les cases écrites par l'utilisateur ne sont pas touchées.
+- **Bienvenue** : trois phrases, vues seulement tant qu'aucune nuit n'est notée.
+- **Menu** : un dessin et un mot, jamais un dessin seul.
+- **Conseils** : reformulés sans rien ajouter à ce que dit la source.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

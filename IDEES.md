@@ -6,3 +6,4 @@ Format : `- [date] idée : pourquoi elle serait utile`
 
 - [2026-12-29] Comparer les cafés pris tard (par exemple après 14 h) et les autres : l'heure du dernier café est déjà notée, et quelqu'un qui boit un café chaque jour n'aura jamais 10 nuits sans.
 - [2026-12-29] Montrer la qualité ressentie dans Tendances : elle est saisie chaque matin, mais ne sert aujourd'hui que dans l'export CSV.
+- [2026-12-29] Vrai produit pour les ados : les textes sont maintenant faciles à lire, mais les durées et les conseils visent les adultes (7 h au moins). Il faudrait des durées par âge, avec leurs sources, et l'avis d'un professionnel de santé.

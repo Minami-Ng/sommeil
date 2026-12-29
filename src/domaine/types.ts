@@ -119,7 +119,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   cibles: [],
   reponseLever: null,
   routine: { finActivites: 60, preparation: 30 },
-  casesDuSoir: ['Jeu ou retouche arrêtés', 'Lumières baissées', 'Téléphone hors du lit'],
+  casesDuSoir: ['Éteindre les jeux et les écrans', 'Baisser les lumières', 'Poser le téléphone loin du lit'],
   casesFaites: null,
   signes: { respiration: null, somnolenceVolant: null },
 };

@@ -6,7 +6,7 @@ import { base } from '../donnees/base';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
 import { Loir } from './Loir';
-import { NOMS_CAUSES, duree, heure, nomDeLaNuit, pourcent } from './format';
+import { NOMS_CAUSES, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -39,8 +39,8 @@ export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Pr
             <div className="carte">
               <p>
                 {reglages.derniereSauvegarde
-                  ? `Dernière sauvegarde il y a ${rappel} jours.`
-                  : 'Tes nuits ne sont pas encore sauvegardées ailleurs que sur cet appareil.'}
+                  ? `Ta dernière sauvegarde date d'il y a ${rappel} jours.`
+                  : 'Tes nuits sont seulement sur cet appareil. Fais une sauvegarde pour ne pas les perdre.'}
               </p>
               <button type="button" onClick={ouvrirReglages}>
                 Faire une sauvegarde
@@ -122,23 +122,28 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
           <dl>
             <dt>Au lit</dt>
             <dd>
-              {heure(nuit.miseAuLit)} → {heure(nuit.sortieDuLit)} ({duree(tempsAuLit(nuit))})
+              {heure(nuit.miseAuLit)} → {heure(nuit.sortieDuLit)}
             </dd>
-            <dt>Endormissement</dt>
+            <dt>Pour t'endormir</dt>
             <dd>{duree(nuit.minutesEndormissement)}</dd>
-            {taux !== null && (
+            {nuit.qualite !== null && (
               <>
-                <dt>Efficacité</dt>
-                <dd>{pourcent(taux)} du temps au lit passé à dormir</dd>
+                <dt>Ton avis</dt>
+                <dd>{QUALITES[nuit.qualite - 1]}</dd>
               </>
             )}
             {nuit.causes.length > 0 && (
               <>
                 <dt>Retard</dt>
-                <dd>{nuit.causes.map((c) => NOMS_CAUSES[c]).join(', ')}</dd>
+                <dd>{nuit.causes.includes('rien') ? 'Aucun' : nuit.causes.map((c) => NOMS_CAUSES[c]).join(', ')}</dd>
               </>
             )}
           </dl>
+          {taux !== null && (
+            <p className="discret">
+              Tu as passé {duree(tempsAuLit(nuit))} au lit, et tu as dormi {pourcent(taux)} de ce temps.
+            </p>
+          )}
         </>
       ) : (
         <>
@@ -147,13 +152,13 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
         </>
       )}
       <button type="button" onClick={corriger}>
-        Corriger cette nuit
+        Modifier cette nuit
       </button>
       {confirmer ? (
         <div className="confirmation">
-          <p>Effacer cette nuit ? C'est définitif.</p>
+          <p>Supprimer cette nuit ? Tu ne pourras pas la récupérer.</p>
           <button type="button" className="danger" onClick={() => void base.nuits.delete(nuit.dateReveil)}>
-            Effacer
+            Supprimer
           </button>
           <button type="button" onClick={() => setConfirmer(false)}>
             Annuler
@@ -161,7 +166,7 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
         </div>
       ) : (
         <button type="button" className="lien" onClick={() => setConfirmer(true)}>
-          Effacer cette nuit
+          Supprimer cette nuit
         </button>
       )}
     </section>

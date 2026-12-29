@@ -4,7 +4,7 @@
 // Ne jamais modifier une version déjà publiée : en ajouter une avec sa migration et un test.
 
 import { Dexie, type EntityTable } from 'dexie';
-import { ciblesAJour } from '../domaine/soir';
+import { ciblesAJour, renommerCases } from '../domaine/soir';
 import { REGLAGES_PAR_DEFAUT, type DateLocale, type Nuit, type Reglages } from '../domaine/types';
 import type { Contenu } from './sauvegarde';
 
@@ -41,7 +41,7 @@ export async function lireReglages(b: BaseSommeil = base): Promise<Reglages> {
   const ligne = await b.reglages.get('principal');
   if (!ligne) return REGLAGES_PAR_DEFAUT;
   const { cle: _cle, ...reglages } = ligne;
-  return reglages;
+  return renommerCases(reglages);
 }
 
 /**

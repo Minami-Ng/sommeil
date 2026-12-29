@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from './fabrique';
-import { actionDuSoir, ciblesAJour, cocher, heuresRoutine, jourDeVie, nommerCase, nuitEnCours, planDuSoir } from './soir';
+import { actionDuSoir, ciblesAJour, cocher, heuresRoutine, jourDeVie, nommerCase, nuitEnCours, planDuSoir, renommerCases } from './soir';
 import { ajouterJours, ecartHoraire, enMinutes } from './temps';
-import type { Cible, Nuit, Reglages } from './types';
+import { REGLAGES_PAR_DEFAUT, type Cible, type Nuit, type Reglages } from './types';
 
 const JOUR = '2026-06-10';
 const DEMAIN = '2026-06-11';
@@ -205,5 +205,26 @@ describe('une seule action pour ce soir', () => {
     expect(action(sept('00:30', { ...stable, miseAuLit: '23:50', causes: ['occupe'] }))).toBe('telephone-hors-du-lit');
     expect(action(sept('00:30', { ...stable, causes: ['occupe'] }))).toBe('fin-des-activites');
     expect(action(sept('00:30', stable))).toBe('heure-du-coucher');
+  });
+});
+
+describe('noms des cases du soir', () => {
+  const lire = (casesDuSoir: string[], cases: string[]) =>
+    renommerCases({ ...REGLAGES_PAR_DEFAUT, casesDuSoir, casesFaites: { jour: '2026-06-10', cases } });
+
+  test('remplace les anciens noms de départ, même cochés', () => {
+    const r = lire(['Jeu ou retouche arrêtés', 'Lumières baissées', 'Téléphone hors du lit'], ['Lumières baissées']);
+    expect(r.casesDuSoir).toEqual(REGLAGES_PAR_DEFAUT.casesDuSoir);
+    expect(r.casesFaites).toEqual({ jour: '2026-06-10', cases: ['Baisser les lumières'] });
+  });
+
+  test("ne touche pas à ce que l'utilisateur a écrit", () => {
+    const r = lire(['Volets fermés', 'Lumières baissées'], ['Volets fermés']);
+    expect(r.casesDuSoir).toEqual(['Volets fermés', 'Baisser les lumières']);
+    expect(r.casesFaites!.cases).toEqual(['Volets fermés']);
+  });
+
+  test('laisse tout le reste identique', () => {
+    expect(renommerCases(REGLAGES_PAR_DEFAUT)).toEqual(REGLAGES_PAR_DEFAUT);
   });
 });

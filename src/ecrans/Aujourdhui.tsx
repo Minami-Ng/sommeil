@@ -39,42 +39,51 @@ export function Aujourdhui(props: Props) {
       </header>
       {/* La nuit, ce bouton passe en premier : il doit se trouver sans chercher. */}
       {estLaNuit && boutonDeNuit}
-      <DerniereNuit nuit={nuits.find((n) => n.dateReveil === jour)} saisir={saisir} />
+      {nuits.length === 0 ? (
+        <Bienvenue saisir={saisir} />
+      ) : (
+        <DerniereNuit nuit={nuits.find((n) => n.dateReveil === jour)} saisir={saisir} />
+      )}
 
       <section className="carte">
         <h2>Ce soir</h2>
         <Action id={actionDuSoir(nuits, plan, jour)} plan={plan} routine={routine} />
         {plan.etat === 'sans-objectif' && (
           <>
-            <p className="discret">Pour calculer ton coucher conseillé, il manque l'heure de lever que tu vises.</p>
+            <p className="discret">À quelle heure veux-tu te lever ? L'app calcule ensuite quand te coucher.</p>
             <button type="button" className="principal" onClick={ouvrirReglages}>
-              Choisir mon objectif
+              Choisir mon heure de lever
             </button>
           </>
         )}
         {plan.etat === 'trop-peu-de-nuits' && (
           <p className="discret">
-            {plan.nuitsManquantes > 1 ? `Encore ${plan.nuitsManquantes} nuits à noter` : 'Encore une nuit à noter'} pour
-            calculer un coucher conseillé à partir de tes horaires réels.
+            Note encore {nuitsNotees(plan.nuitsManquantes)} pour savoir à quelle heure te coucher.
           </p>
         )}
         {plan.etat === 'pret' && <Cible plan={plan} jour={jour} leverSouhaite={reglages.objectif!.leverSouhaite} />}
       </section>
 
       <section className="carte">
-        <h2>Routine</h2>
+        <h2>Avant de dormir</h2>
         {routine && (
           <ol className="routine">
             <li>
-              <b>{heure(routine.finActivites)}</b> Fin des activités
+              <b>{heure(routine.finActivites)}</b> Fin des jeux et des écrans
             </li>
             <li>
-              <b>{heure(routine.preparation)}</b> Préparation
+              <b>{heure(routine.preparation)}</b> Dents, pyjama, réveil réglé
             </li>
             <li>
               <b>{heure(routine.lit)}</b> {attendre ? 'Au lit, si tu as sommeil' : 'Au lit, lumière éteinte'}
             </li>
           </ol>
+        )}
+        {reglages.casesDuSoir.length > 0 && (
+          <div>
+            <h3>Ma liste du soir</h3>
+            <p className="discret">Coche ce qui est fait. La liste repart de zéro chaque soir.</p>
+          </div>
         )}
         <Cases cases={reglages.casesDuSoir} faites={reglages.casesFaites} jour={jour} />
         {routine && <AideAlarme heureAlarme={heure(routine.finActivites)} />}
@@ -86,15 +95,38 @@ export function Aujourdhui(props: Props) {
   );
 }
 
+/** Vue seulement avant la toute première nuit. */
+function Bienvenue({ saisir }: { saisir: () => void }) {
+  return (
+    <section className="carte">
+      <h2>Bienvenue !</h2>
+      <ol className="etapes">
+        <li>
+          <b>Le matin</b>, note ta nuit. Ça prend moins d'une minute.
+        </li>
+        <li>
+          <b>Le soir</b>, regarde à quelle heure te coucher.
+        </li>
+        <li>
+          <b>Au fil des semaines</b>, vois quand tu dors bien et quand tu dors mal.
+        </li>
+      </ol>
+      <button type="button" className="principal" onClick={saisir}>
+        Noter ma première nuit
+      </button>
+    </section>
+  );
+}
+
 function DerniereNuit({ nuit, saisir }: { nuit: Nuit | undefined; saisir: () => void }) {
   return (
     <section className="carte">
-      <h2>Dernière nuit</h2>
+      <h2>La nuit dernière</h2>
       {!nuit && (
         <>
           <p>Comment as-tu dormi ?</p>
           <button type="button" className="principal" onClick={saisir}>
-            Saisir ma nuit
+            Noter ma nuit
           </button>
         </>
       )}
@@ -123,17 +155,17 @@ function Action({ id, plan, routine }: { id: IdConseil; plan: PlanDuSoir; routin
 function texteAction(id: IdConseil, plan: PlanDuSoir, routine: HeuresRoutine | null): string {
   switch (id) {
     case 'attendre-sommeil':
-      return 'Va au lit seulement quand le sommeil arrive.';
+      return 'Va au lit seulement quand tu as sommeil.';
     case 'telephone-hors-du-lit':
-      return 'Laisse ton téléphone hors du lit.';
+      return 'Pose ton téléphone loin du lit.';
     case 'fin-des-activites':
-      return `Arrête jeux, retouche et téléphone à ${heure(routine!.finActivites)}.`;
+      return `Éteins tes jeux et tes écrans à ${heure(routine!.finActivites)}.`;
     case 'heure-du-coucher':
       return `Éteins la lumière avant ${heure(routine!.lit)}.`;
     default:
       return plan.etat === 'pret'
-        ? `Règle ton réveil à ${heure(plan.cible.lever)}.`
-        : 'Règle ton réveil à la même heure que ce matin.';
+        ? `Mets ton réveil à ${heure(plan.cible.lever)}.`
+        : 'Mets ton réveil à la même heure que ce matin.';
   }
 }
 
@@ -148,28 +180,28 @@ function Cible({ plan, jour, leverSouhaite }: { plan: Pret; jour: DateLocale; le
           <dd>{heure(cible.coucher)}</dd>
         </div>
         <div>
-          <dt>Lever cible</dt>
+          <dt>Lever conseillé</dt>
           <dd>{heure(cible.lever)}</dd>
         </div>
       </dl>
       <p className="discret">
         {expliquer(plan)}
-        {cible.lever !== leverSouhaite && ` Lever visé à terme : ${heure(leverSouhaite)}.`}
+        {cible.lever !== leverSouhaite && ` Ton but : te lever à ${heure(leverSouhaite)}.`}
       </p>
       {leverPropose && (
         <div className="confirmation">
-          <p>Ton coucher a suivi. Avancer le lever à {heure(leverPropose)} dès demain ?</p>
+          <p>Tu te couches plus tôt. Et si tu te levais à {heure(leverPropose)} dès demain ?</p>
           <button type="button" className="principal" onClick={() => repondre(true)}>
-            Avancer à {heure(leverPropose)}
+            Oui, à {heure(leverPropose)}
           </button>
           <button type="button" onClick={() => repondre(false)}>
-            Garder {heure(cible.lever)}
+            Non, garder {heure(cible.lever)}
           </button>
         </div>
       )}
       {leverAccepte && (
         <button type="button" className="lien" onClick={() => void changerReglages({ reponseLever: null })}>
-          Annuler le nouveau lever
+          Revenir à l'heure d'avant
         </button>
       )}
     </>
@@ -178,24 +210,24 @@ function Cible({ plan, jour, leverSouhaite }: { plan: Pret; jour: DateLocale; le
 
 /** Dit en une phrase d'où vient la cible, avec les chiffres qui ont servi. */
 function expliquer({ decision }: Pret): string {
-  if (!decision) return 'Point de départ : tes horaires réels des 7 derniers jours.';
+  if (!decision) return 'Pour commencer, on part de tes heures de ces 7 derniers jours.';
   const { bilan, raison } = decision;
   const moyen = bilan.coucherMoyen && heure(bilan.coucherMoyen);
   switch (raison) {
     case 'coucher-avance':
-      return `Un peu plus tôt que ton coucher moyen des 7 derniers jours (${moyen}).`;
+      return `C'est un peu plus tôt que d'habitude : ${moyen} en moyenne ces 7 derniers jours.`;
     case 'endormissement-long':
-      return `Tu mets en moyenne ${duree(bilan.endormissementMoyen!)} à t'endormir : la cible n'avance pas pour l'instant.`;
+      return `Tu mets environ ${duree(bilan.endormissementMoyen!)} à t'endormir. On n'avance pas l'heure du coucher pour l'instant.`;
     case 'palier-en-cours':
-      return "La cible reste la même pendant 7 nuits, le temps de s'y habituer.";
+      return "On garde la même heure pendant 7 nuits, le temps de t'y habituer.";
     case 'cible-pas-tenue':
-      return `${nuitsNotees(bilan.nuitsProches)} sur ${bilan.nuitsDormies} ${bilan.nuitsProches > 1 ? 'proches' : 'proche'} de la cible. Elle avancera à partir de ${NUITS_PROCHES_REQUISES}.`;
+      return `Ces 7 derniers jours, ${nuitsNotees(bilan.nuitsProches)} sur ${bilan.nuitsDormies} ${bilan.nuitsProches > 1 ? 'étaient proches' : 'était proche'} de cette heure. À partir de ${NUITS_PROCHES_REQUISES}, on avancera un peu.`;
     case 'coucher-moyen-trop-tard':
-      return `Coucher moyen des 7 derniers jours : ${moyen}. La cible t'attend, elle n'avance pas.`;
+      return `En moyenne, tu te couches à ${moyen}. On garde cette heure, le temps de t'en rapprocher.`;
     case 'limite-atteinte':
-      return "Ce coucher laisse assez de temps pour la durée visée : la cible n'a pas besoin d'avancer.";
+      return "À cette heure-là, tu as assez de temps pour dormir. Pas besoin d'avancer plus.";
     case 'pas-assez-de-nuits':
-      return 'Moins de 4 nuits notées sur 7 jours : la cible ne change pas.';
+      return 'Il faut au moins 4 nuits notées sur 7 jours. En attendant, on garde la même heure.';
   }
 }
 
@@ -224,15 +256,15 @@ function Cases(props: { cases: string[]; faites: { jour: DateLocale; cases: stri
 function AideAlarme({ heureAlarme }: { heureAlarme: string }) {
   return (
     <details className="pourquoi">
-      <summary>Être prévenu par une alarme</summary>
-      <p>L'app n'envoie pas de notification. L'iPhone peut sonner à sa place :</p>
+      <summary>Mettre une alarme pour y penser</summary>
+      <p>L'app ne peut pas sonner, mais ton iPhone oui :</p>
       <ol>
         <li>Ouvre l'app Horloge, puis Alarmes.</li>
         <li>Touche + et choisis {heureAlarme}.</li>
         <li>Dans Récurrence, coche tous les jours.</li>
-        <li>Dans Description, écris «&nbsp;Fin des activités&nbsp;», puis valide.</li>
+        <li>Dans Description, écris « J'éteins mes écrans », puis valide.</li>
       </ol>
-      <p>Pense à la modifier quand ton coucher conseillé change.</p>
+      <p>Quand ton coucher conseillé change, change aussi l'alarme.</p>
     </details>
   );
 }
@@ -241,14 +273,14 @@ function Consulter({ raisons }: { raisons: IdConseil[] }) {
   if (raisons.length === 0) return null;
   return (
     <section className="carte">
-      <h2>À voir avec un médecin</h2>
+      <h2>Parles-en à un médecin</h2>
       {raisons.map((id) => (
         <div key={id}>
           <p>{CONSEILS[id].pourquoi}</p>
           <ListeDeSources sources={CONSEILS[id].sources} />
         </div>
       ))}
-      <p className="discret">Ceci n'est pas un diagnostic.</p>
+      <p className="discret">Cette app ne remplace pas un médecin : elle ne peut pas dire ce que tu as.</p>
     </section>
   );
 }

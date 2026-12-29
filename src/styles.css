@@ -48,6 +48,8 @@ main > h1 { margin: 8px 0 14px; }
 .erreur { color: var(--erreur); }
 .attention { color: var(--accent); }
 .groupe .erreur, .ligne + .erreur { font-size: 0.9rem; margin-top: 6px; }
+.aide { color: var(--discret); font-size: 0.85rem; line-height: 1.35; margin: -4px 0 10px; }
+.intro { margin-top: 14px; }
 p:empty { display: none; }
 
 .carte {
@@ -98,7 +100,7 @@ input, textarea {
   min-height: 48px;
   padding: 8px 12px;
 }
-input[type='time'], input[type='number'] { width: 118px; text-align: center; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
+input[type='time'], input[type='number'] { flex: none; width: 118px; text-align: center; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
 input[type='time']::-webkit-date-and-time-value { text-align: center; }
 textarea { width: 100%; resize: vertical; }
 .note { display: grid; gap: 6px; }
@@ -126,8 +128,9 @@ details.carte > .groupe { margin-top: 16px; }
   bottom: calc(var(--nav) + env(safe-area-inset-bottom));
   display: grid;
   gap: 8px;
-  margin-top: 12px;
-  padding: 10px 0;
+  /* Jusqu'aux bords de l'écran, pour ne pas laisser voir un cadre autour du bouton. */
+  margin: 12px -14px 0;
+  padding: 10px 14px;
   background: var(--fond);
 }
 
@@ -150,8 +153,10 @@ nav {
   background: var(--carte);
   border-top: 1px solid var(--bord);
 }
-nav button { flex: 1; max-width: 260px; padding: 10px 2px; font-size: 0.95rem; border: 0; border-radius: 0; background: none; color: var(--discret); }
+nav button { display: grid; justify-items: center; align-content: center; gap: 2px; flex: 1; max-width: 260px; padding: 4px 2px; font-size: 0.78rem; border: 0; border-radius: 0; background: none; color: var(--discret); }
 nav button[aria-current='page'] { color: var(--accent); font-weight: 700; box-shadow: inset 0 3px 0 -1px var(--accent); }
+
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* La mascotte : un loir endormi. Décorative, elle ne réagit jamais aux nuits. */
 .loir { display: block; flex: none; width: 76px; height: auto; }
@@ -168,10 +173,14 @@ a { color: inherit; }
 .pourquoi ol { padding-left: 22px; margin-bottom: 0; }
 .cible { grid-template-columns: 1fr 1fr; }
 .cible dd { font-size: 1.7rem; font-weight: 700; line-height: 1.2; }
+.etapes { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.etapes b { color: var(--accent); }
 .routine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .routine b { display: inline-block; min-width: 84px; font-variant-numeric: tabular-nums; }
 .case { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
-.case input { min-height: 0; width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--accent); }
+.case input { -webkit-appearance: none; appearance: none; display: grid; place-content: center; min-height: 0; width: 28px; height: 28px; margin: 0; padding: 0; flex: none; border: 2px solid var(--discret); border-radius: 9px; background: none; cursor: pointer; }
+.case input:checked { border-color: var(--accent); background: var(--accent); }
+.case input:checked::after { content: ''; width: 7px; height: 13px; margin-top: -3px; border: solid var(--sur-accent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .bouton-nuit { width: 100%; margin-top: 12px; min-height: 56px; }
 
 /* Écran de nuit : noir complet, texte brun, juste assez clair pour être lu. */
@@ -237,7 +246,9 @@ button.large { width: 100%; margin-top: 12px; }
 .entete b { white-space: nowrap; }
 
 .barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.barres li { display: grid; grid-template-columns: 8.5em 1fr 2em; align-items: center; gap: 10px; }
+/* Le nom au-dessus de sa barre : une phrase entière y tient. */
+.barres li { display: grid; grid-template-columns: 1fr 2em; align-items: center; gap: 2px 10px; }
+.barres li > :first-child { grid-column: 1 / -1; }
 .barres b { text-align: right; font-variant-numeric: tabular-nums; }
 .piste { height: 14px; }
 .piste i { display: block; height: 100%; border-radius: 0 4px 4px 0; }

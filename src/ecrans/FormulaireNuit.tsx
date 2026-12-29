@@ -15,15 +15,15 @@ import { CAUSES, type DateLocale, type Facteurs, type Nuit, type Reglages } from
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 import { base } from '../donnees/base';
 import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
-import { NOMS_CAUSES, NOMS_FACTEURS } from './format';
+import { NOMS_CAUSES, QUALITES, QUESTIONS_FACTEURS } from './format';
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90] as const;
 const NOMBRE_REVEILS = [0, 1, 2, 3, 4, 5] as const;
 
 const MANQUANTS: Record<ChampManquant, string> = {
-  minutesEndormissement: 'Indique une estimation, même approximative.',
-  nombreReveils: 'Indique le nombre de réveils, 0 si aucun.',
-  minutesReveils: 'Indique une estimation de leur durée totale.',
+  minutesEndormissement: 'Choisis un nombre de minutes, même à peu près.',
+  nombreReveils: 'Choisis un nombre, 0 si tu as dormi sans te réveiller.',
+  minutesReveils: 'Choisis un nombre de minutes, même à peu près.',
 };
 
 interface Props {
@@ -92,15 +92,20 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       {!b.pasDormi && (
         <>
           <section className="carte">
-            <LigneHeure titre="Mise au lit" aide="Même avec le téléphone" valeur={b.heures.miseAuLit} onChange={heure('miseAuLit')} erreur={erreurDe('miseAuLit')} />
-            <LigneHeure titre="Extinction des feux" aide="Quand tu as voulu dormir" valeur={b.heures.essaiDormir} onChange={heure('essaiDormir')} erreur={erreurDe('essaiDormir')} />
-            <LigneHeure titre="Réveil final" valeur={b.heures.reveilFinal} onChange={heure('reveilFinal')} erreur={erreurDe('reveilFinal')} />
-            <LigneHeure titre="Sortie du lit" valeur={b.heures.sortieDuLit} onChange={heure('sortieDuLit')} erreur={erreurDe('sortieDuLit')} />
+            <div>
+              <h2>À quelle heure ?</h2>
+              <p className="discret">Vérifie ces heures et change celles qui sont fausses.</p>
+            </div>
+            <LigneHeure titre="Au lit" aide="Même avec ton téléphone" valeur={b.heures.miseAuLit} onChange={heure('miseAuLit')} erreur={erreurDe('miseAuLit')} />
+            <LigneHeure titre="Lumière éteinte" aide="Quand tu as voulu dormir" valeur={b.heures.essaiDormir} onChange={heure('essaiDormir')} erreur={erreurDe('essaiDormir')} />
+            <LigneHeure titre="Réveil" aide="Le dernier, pas ceux de la nuit" valeur={b.heures.reveilFinal} onChange={heure('reveilFinal')} erreur={erreurDe('reveilFinal')} />
+            <LigneHeure titre="Debout" aide="Quand tu as quitté ton lit" valeur={b.heures.sortieDuLit} onChange={heure('sortieDuLit')} erreur={erreurDe('sortieDuLit')} />
           </section>
           <section className="carte">
             <ChoixNombre
               id="minutesEndormissement"
-              titre="Minutes pour m'endormir (estimation)"
+              titre="Combien de minutes pour t'endormir ?"
+              aide="À peu près, pas besoin d'être précis."
               unite="minutes"
               valeurs={MINUTES}
               valeur={b.minutesEndormissement}
@@ -109,7 +114,7 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
             />
             <ChoixNombre
               id="nombreReveils"
-              titre="Réveils pendant la nuit"
+              titre="Combien de réveils pendant la nuit ?"
               unite="réveils"
               valeurs={NOMBRE_REVEILS}
               valeur={b.nombreReveils}
@@ -119,7 +124,8 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
             {b.nombreReveils !== null && b.nombreReveils > 0 && (
               <ChoixNombre
                 id="minutesReveils"
-                titre="Durée totale de ces réveils, en minutes"
+                titre="Combien de minutes sans dormir, en tout ?"
+                aide="Additionne tous tes réveils de la nuit."
                 unite="minutes"
                 valeurs={MINUTES}
                 valeur={b.minutesReveils}
@@ -132,17 +138,21 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       )}
 
       <section className="carte">
-        <Groupe titre="Qu'est-ce qui a retardé ton sommeil ?" erreur={erreurDe('causes')}>
+        <Groupe
+          titre="Qu'est-ce qui a retardé ton sommeil ?"
+          aide="Plusieurs réponses possibles. « Autre chose » : un jeu, ton téléphone, une sortie…"
+          erreur={erreurDe('causes')}
+        >
           {CAUSES.map((c) => (
             <Puce key={c} active={b.causes.includes(c)} onClick={() => changer({ causes: basculerCause(b.causes, c) })}>
               {NOMS_CAUSES[c]}
             </Puce>
           ))}
         </Groupe>
-        <Groupe titre="Qualité ressentie, de 1 à 5 (très bonne)" erreur={erreurDe('qualite')}>
-          {[1, 2, 3, 4, 5].map((q) => (
-            <Puce key={q} active={b.qualite === q} label={`${q} sur 5`} onClick={() => changer({ qualite: b.qualite === q ? null : q })}>
-              {q}
+        <Groupe titre="Comment as-tu dormi ?" erreur={erreurDe('qualite')}>
+          {QUALITES.map((nom, i) => (
+            <Puce key={nom} active={b.qualite === i + 1} onClick={() => changer({ qualite: b.qualite === i + 1 ? null : i + 1 })}>
+              {nom}
             </Puce>
           ))}
         </Groupe>
@@ -159,18 +169,18 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
 
       <section className="carte">
         <label className="note">
-          <span>Note (facultatif)</span>
+          <span>Quelque chose à ajouter ? (facultatif)</span>
           <textarea rows={2} value={b.note} onChange={(e) => changer({ note: e.target.value })} />
         </label>
       </section>
 
       <div className="valider">
-        {essaye && manquants.length > 0 && <p className="erreur">Il manque une réponse plus haut.</p>}
+        {essaye && manquants.length > 0 && <p className="erreur">Il manque une réponse, plus haut.</p>}
         {bloque && <p className="erreur">{problemes[0]!.message}</p>}
         {aVerifier && !bloque && <p className="attention">{aVerifier.message}</p>}
-        {echec && <p className="erreur">L'enregistrement a échoué. Rien n'est perdu à l'écran : réessaie.</p>}
+        {echec && <p className="erreur">Ta nuit n'a pas été enregistrée. Tes réponses sont toujours là : réessaie.</p>}
         <button type="submit" className="principal">
-          {aVerifier && !bloque ? 'Oui, enregistrer' : 'Enregistrer'}
+          {aVerifier && !bloque ? 'Oui, enregistrer' : 'Enregistrer ma nuit'}
         </button>
       </div>
     </form>
@@ -190,22 +200,23 @@ function FacteursDeLaVeille(props: {
   const heureSi = (v: boolean | null, habituelle: string) => (v === null ? null : v ? habituelle : 'aucun');
   return (
     <details className="carte">
-      <summary>Facteurs de la veille (facultatif)</summary>
-      <OuiNon titre={NOMS_FACTEURS.cafe} valeur={ouiNon(f.dernierCafe)} onChange={(v) => onChange({ dernierCafe: heureSi(v, props.cafeHabituel) })}>
-        <LigneHeure titre="Le dernier à" valeur={f.dernierCafe ?? ''} onChange={(h) => onChange({ dernierCafe: h })} erreur={erreurDe('dernierCafe')} />
+      <summary>Ma journée d'hier (facultatif)</summary>
+      <p className="discret intro">Tes réponses servent à comparer tes nuits, dans Mes stats.</p>
+      <OuiNon titre={QUESTIONS_FACTEURS.cafe} valeur={ouiNon(f.dernierCafe)} onChange={(v) => onChange({ dernierCafe: heureSi(v, props.cafeHabituel) })}>
+        <LigneHeure titre="Le dernier, à quelle heure ?" valeur={f.dernierCafe ?? ''} onChange={(h) => onChange({ dernierCafe: h })} erreur={erreurDe('dernierCafe')} />
       </OuiNon>
-      <OuiNon titre={NOMS_FACTEURS.alcool} valeur={f.alcool} onChange={(alcool) => onChange({ alcool })} />
-      <OuiNon titre={NOMS_FACTEURS.sport} valeur={ouiNon(f.sport)} onChange={(v) => onChange({ sport: heureSi(v, props.sportHabituel) })}>
-        <LigneHeure titre="À" valeur={f.sport ?? ''} onChange={(h) => onChange({ sport: h })} erreur={erreurDe('sport')} />
+      <OuiNon titre={QUESTIONS_FACTEURS.alcool} valeur={f.alcool} onChange={(alcool) => onChange({ alcool })} />
+      <OuiNon titre={QUESTIONS_FACTEURS.sport} valeur={ouiNon(f.sport)} onChange={(v) => onChange({ sport: heureSi(v, props.sportHabituel) })}>
+        <LigneHeure titre="À quelle heure ?" valeur={f.sport ?? ''} onChange={(h) => onChange({ sport: h })} erreur={erreurDe('sport')} />
       </OuiNon>
       <OuiNon
-        titre={NOMS_FACTEURS.ecran}
+        titre={QUESTIONS_FACTEURS.ecran}
         valeur={f.ecranDerniereHeure}
         onChange={(ecranDerniereHeure) => onChange({ ecranDerniereHeure })}
       />
       <ChoixNombre
         id="siesteMinutes"
-        titre={`${NOMS_FACTEURS.sieste}, en minutes (0 = pas de sieste)`}
+        titre={QUESTIONS_FACTEURS.sieste}
         unite="minutes"
         valeurs={[0, 10, 20, 30, 60, 90]}
         valeur={f.siesteMinutes}

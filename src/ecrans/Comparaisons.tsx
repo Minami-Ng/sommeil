@@ -19,8 +19,8 @@ export const Comparaisons = memo(function Comparaisons({ nuits, personnalises }:
   const pretes = comparaisons.length > enAttente.length;
   return (
     <section className="carte">
-      <h2>Facteurs de la veille</h2>
-      <p className="discret">Tes nuits avec et tes nuits sans, sur tout ton historique et pas seulement la période choisie en haut.</p>
+      <h2>Tes journées et ton sommeil</h2>
+      <p className="discret">Dors-tu différemment après un café ou du sport ? On compare toutes tes nuits, depuis le début.</p>
       {comparaisons.map(
         (c) =>
           c.mesures && (
@@ -40,22 +40,22 @@ export const Comparaisons = memo(function Comparaisons({ nuits, personnalises }:
               </thead>
               <tbody>
                 <Ligne titre="Sommeil" mesure={c.mesures.sommeil} />
-                <Ligne titre={"Endormis\u00ADsement"} mesure={c.mesures.endormissement} />
+                <Ligne titre="Pour t'endormir" mesure={c.mesures.endormissement} />
               </tbody>
             </table>
           ),
       )}
       {pretes && (
         <p className="discret">
-          <b>Un écart ne prouve pas une cause.</b> D'autres choses changent souvent en même temps, comme le week-end ou le stress.
-          « Pas net » : avec ce nombre de nuits, le hasard peut suffire à l'expliquer.
+          <b>Un écart ne prouve pas la cause.</b> Le week-end ou le stress peuvent aussi jouer. « Pas net » : avec ce nombre de
+          nuits, c'est peut-être juste le hasard.
         </p>
       )}
       {enAttente.length > 0 && (
         <div>
           <h3>{pretes ? 'Pas encore assez de nuits' : 'Rien à comparer pour le moment'}</h3>
           <p className="discret">
-            Il faut {NUITS_PAR_GROUPE} nuits avec et {NUITS_PAR_GROUPE} nuits sans.
+            Il faut {NUITS_PAR_GROUPE} nuits avec et {NUITS_PAR_GROUPE} nuits sans pour comparer.
           </p>
           <ul className="attente">
             {enAttente.map((c) => (

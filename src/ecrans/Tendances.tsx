@@ -90,7 +90,7 @@ export function Tendances(props: Props) {
           </button>
         </div>
       )}
-      <h1>Tendances</h1>
+      <h1>Mes stats</h1>
       <div className="puces periodes" role="group" aria-label="Période">
         {PERIODES.map((p) => (
           <Puce key={p} active={p === periode} onClick={() => setPeriode(p)}>
@@ -106,7 +106,7 @@ export function Tendances(props: Props) {
         </section>
       ) : (
         <>
-          <p className="discret astuce">Touche un graphique pour lire une nuit. Touche-la encore pour revenir aux moyennes.</p>
+          <p className="discret astuce">Touche une barre pour voir une nuit. Touche-la encore pour revenir à la moyenne.</p>
           <Sommeil {...vue} visee={reglages.objectif?.dureeVisee ?? null} />
           <Horaires {...vue} nuits={nuits} jour={jour} />
           <Retards {...vue} />
@@ -150,7 +150,7 @@ const Cle = ({ classe, children }: { classe: string; children: ReactNode }) => (
 );
 
 const CleMoyenne = ({ visible }: { visible: boolean }) =>
-  visible ? <Cle classe="trait">moyenne sur 7 jours</Cle> : <span>moyenne sur 7 jours : à partir de 4 nuits</span>;
+  visible ? <Cle classe="trait">moyenne sur 7 jours</Cle> : <span>moyenne sur 7 jours : à partir de 4 nuits</span>;
 
 const sansNuit = (j: JourDeTendance) => `${jourEtDate(j.date)} : pas de nuit notée`;
 
@@ -167,7 +167,7 @@ function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }
   const max = Math.max(540, visee ?? 0, ...jours.map((j) => j.sommeil ?? 0));
   return (
     <section className="carte">
-      <h2>Durée de sommeil</h2>
+      <h2>Combien de temps tu dors</h2>
       {choisi ? (
         <Lecture
           valeur={choisi.sommeil === null ? '—' : choisi.sommeil === 0 ? '0 h' : duree(choisi.sommeil)}
@@ -197,7 +197,7 @@ function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }
       <Legende>
         <Cle classe="neutre">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.sommeilMoyen !== null)} />
-        {visee !== null && <Cle classe="pointille">visée : {duree(visee)}</Cle>}
+        {visee !== null && <Cle classe="pointille">ton but : {duree(visee)}</Cle>}
       </Legende>
     </section>
   );
@@ -212,7 +212,7 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
   if (coucher.valeur === null || lever.valeur === null) return null;
   return (
     <section className="carte">
-      <h2>Coucher et lever</h2>
+      <h2>À quelle heure tu dors</h2>
       {choisi ? (
         <Lecture
           valeur={choisi.coucher === null ? '—' : `${position(choisi.coucher)} → ${position(choisi.lever!)}`}
@@ -221,7 +221,7 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
               ? sansNuit(choisi)
               : choisi.coucherCible === null
                 ? jourEtDate(choisi.date)
-                : `${jourEtDate(choisi.date)} · cible ${position(choisi.coucherCible)} → ${position(choisi.leverCible!)}`
+                : `${jourEtDate(choisi.date)} · conseillé ${position(choisi.coucherCible)} → ${position(choisi.leverCible!)}`
           }
         />
       ) : (
@@ -229,7 +229,7 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
       )}
       <Graphique
         {...cadre}
-        nom="Plage du coucher au lever"
+        nom="Heures de coucher et de lever par nuit"
         hauteur={200}
         domaine={[min, max]}
         graduations={toutesLes(120, min, max, (v) => `${Number(enHeure(v).slice(0, 2))} h`)}
@@ -257,18 +257,18 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
         )}
       </Graphique>
       <Legende>
-        <Cle classe="neutre">de l'extinction des feux à la sortie du lit</Cle>
-        {jours.some((j) => j.coucherCible !== null) && <Cle classe="pointille">cible de cette nuit-là</Cle>}
+        <Cle classe="neutre">de la lumière éteinte au lever</Cle>
+        {jours.some((j) => j.coucherCible !== null) && <Cle classe="pointille">heures conseillées</Cle>}
       </Legende>
       <div>
-        <h3>Régularité, 7 derniers jours</h3>
+        <h3>Est-ce régulier ? (7 derniers jours)</h3>
         {reguliers ? (
           <p className="discret">
-            Ton coucher varie d'environ <b>{duree(reguliers.coucher)}</b> autour de sa moyenne, et ton lever d'environ{' '}
-            <b>{duree(reguliers.lever)}</b>. Plus c'est petit, plus c'est régulier.
+            Ton heure de coucher bouge d'environ <b>{duree(reguliers.coucher)}</b> autour de ta moyenne, et ton heure de lever
+            d'environ <b>{duree(reguliers.lever)}</b>. Plus c'est petit, plus c'est régulier.
           </p>
         ) : (
-          <p className="discret">Il faut au moins 4 nuits sur les 7 derniers jours pour la calculer.</p>
+          <p className="discret">Il faut au moins 4 nuits notées sur les 7 derniers jours pour le savoir.</p>
         )}
       </div>
     </section>
@@ -276,9 +276,9 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
 }
 
 const RETARDS = [
-  { mesure: 'retardMiseAuLit', titre: 'Retard de mise au lit', famille: 'occupe' },
-  { mesure: 'avantExtinction', titre: "Au lit avant l'extinction des feux", famille: 'occupe' },
-  { mesure: 'endormissement', titre: "Temps pour s'endormir", famille: 'endormissement' },
+  { mesure: 'retardMiseAuLit', titre: 'Au lit plus tard que conseillé', famille: 'occupe' },
+  { mesure: 'avantExtinction', titre: 'Au lit, lumière allumée', famille: 'occupe' },
+  { mesure: 'endormissement', titre: "Temps pour t'endormir", famille: 'endormissement' },
 ] as const;
 
 function Retards({ jours, choisi, cadre }: Vue) {
@@ -292,8 +292,8 @@ function Retards({ jours, choisi, cadre }: Vue) {
     <section className="carte">
       <h2>Ce qui retarde ton sommeil</h2>
       <Legende>
-        <Cle classe="occupe">occupé</Cle>
-        <Cle classe="endormissement">endormissement</Cle>
+        <Cle classe="occupe">tu faisais autre chose</Cle>
+        <Cle classe="endormissement">le sommeil ne venait pas</Cle>
       </Legende>
       {RETARDS.map(({ mesure, titre, famille }) => {
         const { valeur, nuits } = resumer(jours, mesure);
@@ -308,7 +308,7 @@ function Retards({ jours, choisi, cadre }: Vue) {
               {choisi
                 ? jourEtDate(choisi.date)
                 : valeur === null
-                  ? 'Visible dès que ton coucher conseillé sera calculé.'
+                  ? 'Visible dès que tu auras un coucher conseillé.'
                   : `en moyenne, sur ${nuitsNotees(nuits)}`}
             </p>
             {valeur !== null && (
@@ -326,7 +326,7 @@ function Retards({ jours, choisi, cadre }: Vue) {
           </div>
         );
       })}
-      <p className="discret">En minutes, à la même échelle. Ces temps restent séparés, car ils n'appellent pas les mêmes solutions.</p>
+      <p className="discret">Les barres sont en minutes. Chaque retard a son graphique, car la solution n'est pas la même.</p>
     </section>
   );
 }
@@ -349,9 +349,9 @@ function Causes({ nuits }: { nuits: Nuit[] }) {
   const lignes = CAUSES.filter((c) => parCause[c] > 0).sort((a, b) => parCause[b] - parCause[a]);
   return (
     <section className="carte">
-      <h2>Causes notées le matin</h2>
+      <h2>Tes raisons, notées le matin</h2>
       {nombreNuits === 0 ? (
-        <p className="discret">Aucune cause notée sur cette période.</p>
+        <p className="discret">Aucune raison notée sur cette période.</p>
       ) : (
         <>
           <ul className="barres">
@@ -366,12 +366,12 @@ function Causes({ nuits }: { nuits: Nuit[] }) {
             ))}
           </ul>
           <Legende>
-            <Cle classe="occupe">occupé : {nuitsNotees(comportement)}</Cle>
-            <Cle classe="endormissement">endormissement : {nuitsNotees(endormissement)}</Cle>
+            <Cle classe="occupe">tu faisais autre chose : {nuitsNotees(comportement)}</Cle>
+            <Cle classe="endormissement">le sommeil ne venait pas : {nuitsNotees(endormissement)}</Cle>
           </Legende>
           <p className="discret">
-            Sur {nuitsNotees(nombreNuits)} avec une réponse. Une nuit peut avoir plusieurs causes
-            {lesDeux > 0 && ` : ${lesDeux} ${lesDeux > 1 ? 'comptent' : 'compte'} dans les deux familles`}.
+            Sur {nuitsNotees(nombreNuits)} avec une réponse. Une nuit peut avoir plusieurs raisons
+            {lesDeux > 0 && ` : ${lesDeux} ${lesDeux > 1 ? 'comptent' : 'compte'} dans les deux couleurs`}.
           </p>
         </>
       )}
@@ -413,7 +413,7 @@ function SemaineEtWeekend({ jours }: { jours: JourDeTendance[] }) {
           </tr>
         </tbody>
       </table>
-      <p className="discret">Moyennes. Week-end : les nuits qui se terminent un samedi ou un dimanche.</p>
+      <p className="discret">Ce sont des moyennes. Week-end : les nuits où tu te réveilles un samedi ou un dimanche.</p>
     </section>
   );
 }
@@ -424,7 +424,7 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
   const bas = Math.min(60, Math.floor(Math.min(...jours.map((j) => j.efficacite ?? 100)) / 20) * 20);
   return (
     <section className="carte">
-      <h2>Efficacité</h2>
+      <h2>Temps au lit passé à dormir</h2>
       {choisi ? (
         <Lecture
           valeur={choisi.efficacite === null ? '—' : pourcent(choisi.efficacite)}
@@ -437,7 +437,7 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
       ) : (
         <Lecture valeur={pourcent(valeur)} detail={`en moyenne, sur ${nuitsNotees(nuits)}`} />
       )}
-      <Graphique {...cadre} nom="Efficacité par nuit" hauteur={140} domaine={[100, bas]} graduations={toutesLes(20, bas, 100, pourcent)}>
+      <Graphique {...cadre} nom="Temps au lit passé à dormir, par nuit" hauteur={140} domaine={[100, bas]} graduations={toutesLes(20, bas, 100, pourcent)}>
         {(e) => (
           <>
             {jours.map(
@@ -460,7 +460,7 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
         <Cle classe="neutre rond">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.efficaciteMoyenne !== null)} />
       </Legende>
-      <p className="discret">La part du temps au lit passée à dormir.</p>
+      <p className="discret">Exemple : 90 %, c'est 9 heures de sommeil pour 10 heures au lit.</p>
     </section>
   );
 }
@@ -469,12 +469,12 @@ function Chiffres({ jours }: { jours: JourDeTendance[] }) {
   const ou = (v: number | null, texte: (v: number) => string) => (v === null ? '—' : texte(v));
   return (
     <details className="carte">
-      <summary>Tous les chiffres</summary>
+      <summary>Voir tous les chiffres</summary>
       <div className="defile" tabIndex={0} role="group" aria-label="Tableau des nuits">
         <table>
           <thead>
             <tr>
-              {['Nuit', 'Sommeil', 'Moy. 7 j', 'Coucher', 'Cible', 'Lever', 'Cible', 'Retard', 'Avant extinction', 'Endormiss.', 'Efficacité', 'Moy. 7 j'].map((t, i) => (
+              {['Nuit', 'Sommeil', 'Moy. 7 j', 'Coucher', 'Conseillé', 'Lever', 'Conseillé', 'Retard au lit', 'Lumière allumée', "Pour t'endormir", '% dormi', 'Moy. 7 j'].map((t, i) => (
                 <th scope="col" key={i}>
                   {t}
                 </th>

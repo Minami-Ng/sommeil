@@ -30,7 +30,7 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
     erreur('qualite', 'La qualité va de 1 à 5.');
   }
   if (nuit.causes.includes('rien') && nuit.causes.length > 1) {
-    erreur('causes', '« Rien » ne peut pas être combiné avec une autre réponse.');
+    erreur('causes', 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».');
   }
   for (const champ of ['dernierCafe', 'sport'] as const) {
     const valeur = nuit.facteurs[champ];
@@ -39,17 +39,17 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
     }
   }
   const sieste = nuit.facteurs.siesteMinutes;
-  if (sieste !== null && !entierPositif(sieste)) erreur('siesteMinutes', 'Indique un nombre de minutes.');
+  if (sieste !== null && !entierPositif(sieste)) erreur('siesteMinutes', 'Écris un nombre de minutes.');
 
   if (nuit.type === 'dormie') {
     for (const champ of ['miseAuLit', 'essaiDormir', 'reveilFinal', 'sortieDuLit'] as const) {
       if (!heureValide(nuit[champ])) erreur(champ, "Cette heure n'est pas valide.");
     }
     for (const champ of ['minutesEndormissement', 'nombreReveils', 'minutesReveils'] as const) {
-      if (!entierPositif(nuit[champ])) erreur(champ, 'Indique un nombre entier, 0 ou plus.');
+      if (!entierPositif(nuit[champ])) erreur(champ, 'Écris un nombre entier, 0 ou plus.');
     }
     if (nuit.nombreReveils === 0 && nuit.minutesReveils > 0) {
-      erreur('nombreReveils', 'Une durée de réveils est indiquée, mais aucun réveil.');
+      erreur('nombreReveils', 'Tu as noté des minutes sans dormir, mais aucun réveil.');
     }
     // L'ordre des heures ne se vérifie que si chaque champ est déjà valide.
     if (problemes.length === 0) problemes.push(...verifierOrdre(nuit));
@@ -68,21 +68,21 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
     problemes.push({
       gravite: 'erreur',
       champ: 'essaiDormir',
-      message: "L'extinction des feux est avant la mise au lit. Vérifie ces deux heures.",
+      message: '« Lumière éteinte » est avant « Au lit ». Vérifie ces deux heures.',
     });
   }
   if (dureeEnMinutes(essaiDormir, reveilFinal) > ECART_MAX_NUIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'reveilFinal',
-      message: "Le réveil final est avant l'extinction des feux. Vérifie ces deux heures.",
+      message: '« Réveil » est avant « Lumière éteinte ». Vérifie ces deux heures.',
     });
   }
   if (dureeEnMinutes(reveilFinal, sortieDuLit) > ECART_MAX_AU_LIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'sortieDuLit',
-      message: 'La sortie du lit est avant le réveil final. Vérifie ces deux heures.',
+      message: '« Debout » est avant « Réveil ». Vérifie ces deux heures.',
     });
   }
   if (problemes.length > 0) return problemes;
@@ -93,7 +93,7 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
       {
         gravite: 'erreur',
         champ: 'minutesEndormissement',
-        message: "L'endormissement et les réveils durent plus longtemps que la nuit.",
+        message: 'Tu as noté plus de minutes sans dormir que la nuit n’en compte. Vérifie les minutes et les heures.',
       },
     ];
   }
@@ -102,7 +102,7 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
       {
         gravite: 'a-verifier',
         champ: 'essaiDormir',
-        message: 'Cela fait plus de 14 heures de sommeil. Les heures sont-elles bonnes ?',
+        message: 'Ça fait plus de 14 heures de sommeil. Les heures sont-elles bonnes ?',
       },
     ];
   }

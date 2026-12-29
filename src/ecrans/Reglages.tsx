@@ -44,16 +44,16 @@ function MonObjectif({ objectif }: { objectif: Objectif | null }) {
   const [dureeVisee, setDureeVisee] = useState(objectif?.dureeVisee ?? DUREE_VISEE_PAR_DEFAUT);
   return (
     <section className="carte">
-      <h2>Objectif</h2>
+      <h2>Mon but</h2>
       <LigneHeure
-        titre="Lever visé"
-        aide="Celui que tu veux à terme"
+        titre="Je veux me lever à"
+        aide="On y arrive petit à petit"
         valeur={objectif?.leverSouhaite ?? ''}
         onChange={(h) => {
           if (heureValide(h)) void changerReglages({ objectif: { dureeVisee, leverSouhaite: h } });
         }}
       />
-      <Groupe titre="Durée de sommeil visée">
+      <Groupe titre="Je veux dormir">
         {DUREES.map((d) => (
           <Puce
             key={d}
@@ -68,8 +68,8 @@ function MonObjectif({ objectif }: { objectif: Objectif | null }) {
         ))}
       </Groupe>
       <p className="discret">
-        Le plan part de tes horaires réels et avance de 15 minutes au plus par semaine : le coucher d'abord, le lever
-        ensuite, avec ton accord.
+        On part de tes heures actuelles et on avance de 15 minutes par semaine au maximum. D'abord le coucher, puis le
+        lever, si tu es d'accord.
       </p>
     </section>
   );
@@ -93,18 +93,21 @@ function RoutineDuSoir({ reglages }: { reglages: ReglagesEnregistres }) {
   );
   return (
     <section className="carte">
-      <h2>Routine</h2>
-      <p className="discret">Combien de minutes avant le coucher conseillé ?</p>
+      <h2>Avant de dormir</h2>
+      <p className="discret">Combien de minutes avant l'heure du coucher ?</p>
       {/* Les deux listes ne se croisent pas : la préparation vient toujours après la fin des activités. */}
-      {choix('finActivites', 'Fin des activités', [45, 60, 90, 120])}
-      {choix('preparation', 'Préparation', [15, 20, 30, 40])}
-      <h3>Cases du soir</h3>
+      {choix('finActivites', "J'éteins mes jeux et mes écrans", [45, 60, 90, 120])}
+      {choix('preparation', 'Je me prépare (dents, pyjama)', [15, 20, 30, 40])}
+      <div>
+        <h3>Ma liste du soir</h3>
+        <p className="discret">Trois choses à cocher chaque soir, au maximum. Tu peux les changer ou les vider.</p>
+      </div>
       {Array.from({ length: CASES_MAX }, (_, i) => (
         <ChampTexte
           key={`${i}-${casesDuSoir[i] ?? ''}-${casesDuSoir.length}`}
-          titre={`Case ${i + 1}`}
+          titre={`À faire ${i + 1}`}
           valeur={casesDuSoir[i] ?? ''}
-          exemple="Par exemple : volets fermés"
+          exemple="Par exemple : fermer les volets"
           onChange={(v) => void changerReglages((r) => ({ casesDuSoir: nommerCase(r.casesDuSoir, i, v) }))}
         />
       ))}
@@ -116,20 +119,20 @@ function QuandConsulter({ signes }: { signes: Signes }) {
   const changer = (modifs: Partial<Signes>) => void changerReglages((r) => ({ signes: { ...r.signes, ...modifs } }));
   return (
     <section className="carte">
-      <h2>Quand consulter</h2>
+      <h2>Ma santé</h2>
       <p className="discret">
-        Facultatif. Tes réponses restent sur cet appareil et dans tes sauvegardes. Elles servent à te dire quand un avis
-        médical est utile, jamais à poser un diagnostic.
+        Facultatif. Selon tes réponses, l'app te dit s'il vaut mieux en parler à un médecin. Elle ne peut pas dire ce que tu
+        as. Tes réponses restent sur cet appareil et dans tes sauvegardes.
       </p>
       <OuiNon
-        titre="Ronflements importants ou pauses respiratoires"
+        titre="Ronfles-tu fort, ou ta respiration s'arrête-t-elle la nuit ?"
         valeur={signes.respiration}
         onChange={(v) => changer({ respiration: v })}
       >
         <p>{CONSEILS['consulter-respiration'].pourquoi}</p>
       </OuiNon>
       <OuiNon
-        titre="Somnolence au volant"
+        titre="As-tu parfois sommeil au volant ?"
         valeur={signes.somnolenceVolant}
         onChange={(v) => changer({ somnolenceVolant: v })}
       >
@@ -142,7 +145,7 @@ function QuandConsulter({ signes }: { signes: Signes }) {
 function Sources() {
   return (
     <details className="carte">
-      <summary>Conseils et sources</summary>
+      <summary>D'où viennent les conseils ?</summary>
       {Object.values<Conseil>(CONSEILS).map((c) => (
         <div className="groupe" key={c.nom}>
           <h3>{c.nom}</h3>
@@ -163,7 +166,7 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
     const texte = ecrireSauvegarde({ nuits, reglages }, aujourdhui);
     if (await remettreFichier(`sommeil-${aujourdhui}.json`, texte, 'application/json')) {
       await changerReglages({ derniereSauvegarde: aujourdhui });
-      setMessage({ texte: `Sauvegarde créée : ${nuitsNotees(nuits.length)}. Vérifie que le fichier est bien rangé.` });
+      setMessage({ texte: `Sauvegarde créée : ${nuitsNotees(nuits.length)}. Vérifie que tu retrouves bien le fichier.` });
     }
   };
   const exporterCSV = () =>
@@ -180,7 +183,7 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
   const confirmerRestauration = async (contenu: Contenu) => {
     try {
       await restaurer(contenu);
-      setMessage({ texte: `${nuitsNotees(contenu.nuits.length)} : tout est restauré.` });
+      setMessage({ texte: `${nuitsNotees(contenu.nuits.length)} : tout est revenu.` });
       setARestaurer(null);
     } catch {
       setMessage({ texte: "La restauration a échoué. Tes données actuelles n'ont pas changé.", erreur: true });
@@ -192,18 +195,19 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
 
   return (
     <section className="carte">
-      <h2>Sauvegarde</h2>
+      <h2>Sauvegarder mes nuits</h2>
       <p className="discret">
-        {nuits.length === 0 ? 'Aucune nuit enregistrée' : nuitsNotees(nuits.length)} sur cet appareil.{' '}
+        {nuits.length === 0 ? 'Aucune nuit notée' : nuitsNotees(nuits.length)} sur cet appareil.{' '}
         {reglages.derniereSauvegarde
           ? `Dernière sauvegarde le ${dateLongue(reglages.derniereSauvegarde)}.`
           : 'Aucune sauvegarde pour le moment.'}
       </p>
       <button type="button" className="principal" disabled={nuits.length === 0} onClick={() => void exporterJSON()}>
-        Sauvegarder mes données
+        Créer une sauvegarde
       </button>
       <p className="discret">
-        Un fichier complet (JSON), pour tout retrouver. Sur iPhone, choisis « Enregistrer dans Fichiers ».
+        Un fichier pour tout retrouver si tu perds ou changes ton téléphone. Sur iPhone, choisis « Enregistrer dans
+        Fichiers ».
       </p>
       <label className="bouton">
         Restaurer une sauvegarde
@@ -226,8 +230,8 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
           {perdues > 0 && (
             <p className="attention">
               {perdues > 1
-                ? `${perdues} nuits présentes ici ne sont pas dans le fichier : elles seront perdues.`
-                : 'Une nuit présente ici n’est pas dans le fichier : elle sera perdue.'}
+                ? `${perdues} nuits notées ici ne sont pas dans le fichier : tu vas les perdre.`
+                : 'Une nuit notée ici n’est pas dans le fichier : tu vas la perdre.'}
             </p>
           )}
           <button type="button" className={perdues > 0 ? 'danger' : 'principal'} onClick={() => void confirmerRestauration(aRestaurer)}>
@@ -239,15 +243,17 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
         </div>
       )}
       <button type="button" disabled={nuits.length === 0} onClick={() => void exporterCSV()}>
-        Exporter en CSV
+        Exporter en tableau (CSV)
       </button>
-      <p className="discret">Un tableau pour Power BI ou Python. Il ne permet pas de restaurer tes données.</p>
+      <p className="discret">Pour ouvrir tes nuits dans Excel, Power BI ou Python. Ce fichier ne remplace pas une sauvegarde.</p>
       <p role="status" className={message?.erreur ? 'erreur' : 'attention'}>
         {message?.texte}
       </p>
       {durable !== null && (
         <p className="discret">
-          Stockage protégé par le navigateur : {durable ? 'oui' : 'pas encore'}.
+          {durable
+            ? "Protection activée : le téléphone n'effacera pas tes nuits pour faire de la place."
+            : "Protection pas encore activée : pense à faire des sauvegardes."}
         </p>
       )}
     </section>
@@ -269,17 +275,17 @@ function MesFacteurs({ facteurs }: { facteurs: FacteurPersonnalise[] }) {
   const cases: (FacteurPersonnalise | null)[] = [...actifs, ...Array(FACTEURS_MAX).fill(null)].slice(0, FACTEURS_MAX);
   return (
     <section className="carte">
-      <h2>Mes facteurs</h2>
+      <h2>Mes questions du matin</h2>
       <p className="discret">
-        Deux questions oui / non à toi, ajoutées à la saisie. Pour changer de facteur, vide d'abord le champ : les
-        anciennes réponses sont gardées.
+        Ajoute jusqu'à deux questions oui / non à tes réponses du matin. Tu pourras ensuite comparer tes nuits avec et sans.
+        Pour en changer, vide d'abord la case : tes anciennes réponses sont gardées.
       </p>
       {cases.map((f, i) => (
         <ChampTexte
           key={f ? f.id : `vide-${i}-${actifs.length}`}
-          titre={`Facteur ${i + 1}`}
+          titre={`Question ${i + 1}`}
           valeur={f?.nom ?? ''}
-          exemple="Par exemple : lecture"
+          exemple="Par exemple : lecture au lit"
           onChange={(v) => void enregistrer(f?.id ?? null, v)}
         />
       ))}
@@ -291,12 +297,11 @@ function Effacement({ nombre }: { nombre: number }) {
   const [confirmer, setConfirmer] = useState(false);
   return (
     <section className="carte">
-      <h2>Effacer</h2>
+      <h2>Tout supprimer</h2>
       {confirmer ? (
         <div className="confirmation">
           <p>
-            Effacer {nuitsNotees(nombre)} et les réglages de cet appareil ? C'est définitif, sauf si tu as un fichier de
-            sauvegarde.
+            Supprimer {nuitsNotees(nombre)} et tes réglages ? Sans fichier de sauvegarde, tu ne pourras pas les récupérer.
           </p>
           <button
             type="button"
@@ -306,7 +311,7 @@ function Effacement({ nombre }: { nombre: number }) {
               setConfirmer(false);
             }}
           >
-            Tout effacer
+            Tout supprimer
           </button>
           <button type="button" onClick={() => setConfirmer(false)}>
             Annuler
@@ -314,7 +319,7 @@ function Effacement({ nombre }: { nombre: number }) {
         </div>
       ) : (
         <button type="button" onClick={() => setConfirmer(true)}>
-          Effacer toutes mes données…
+          Supprimer toutes mes données…
         </button>
       )}
     </section>

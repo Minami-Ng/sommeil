@@ -33,7 +33,7 @@ export const CONSEILS = {
   'lever-regulier': {
     nom: 'Se lever à heure régulière',
     pourquoi:
-      "Se lever tous les jours à la même heure aide à régler l'heure du coucher et celle de l'endormissement.",
+      "Te lever tous les jours à la même heure aide à régler l'heure où tu te couches et celle où tu t'endors.",
     sources: [
       {
         organisme: 'Assurance Maladie',
@@ -45,7 +45,7 @@ export const CONSEILS = {
   },
   'heure-du-coucher': {
     nom: 'Dormir assez',
-    pourquoi: 'Il est recommandé aux adultes de dormir au moins 7 h par nuit. Les besoins varient selon les personnes.',
+    pourquoi: "Il est conseillé aux adultes de dormir au moins 7 h par nuit. Le besoin change d'une personne à l'autre.",
     sources: [
       {
         organisme: 'American Academy of Sleep Medicine (en anglais)',
@@ -57,7 +57,7 @@ export const CONSEILS = {
   'attendre-sommeil': {
     nom: 'Aller au lit quand le sommeil arrive',
     pourquoi:
-      "Se coucher quand on a vraiment sommeil augmente les chances de s'endormir vite. Les signes : bâillements, paupières lourdes.",
+      "Si tu te couches quand tu as vraiment sommeil, tu as plus de chances de t'endormir vite. Les signes : tu bâilles, tes paupières sont lourdes.",
     sources: [
       {
         organisme: 'Stanford Health Care (en anglais)',
@@ -70,7 +70,7 @@ export const CONSEILS = {
   'fin-des-activites': {
     nom: 'Arrêter les écrans avant le coucher',
     pourquoi:
-      "Jeux et écrans stimulent le cerveau et repoussent l'endormissement. L'idéal est de les arrêter une heure avant le coucher.",
+      "Les jeux et les écrans stimulent ton cerveau, et tu t'endors plus tard. L'idéal est de les arrêter une heure avant de te coucher.",
     sources: [
       MIEUX_DORMIR,
       {
@@ -82,24 +82,24 @@ export const CONSEILS = {
   },
   'telephone-hors-du-lit': {
     nom: 'Laisser le téléphone hors du lit',
-    pourquoi: 'Il est conseillé de réserver le lit au sommeil et de ranger ses écrans dans une autre pièce.',
+    pourquoi: 'Il est conseillé de garder le lit pour dormir et de ranger ses écrans dans une autre pièce.',
     sources: [MIEUX_DORMIR],
   },
   'lumiere-douce': {
     nom: 'Baisser les lumières le soir',
-    pourquoi: 'En soirée, mieux vaut un éclairage chaud et tamisé.',
+    pourquoi: 'Le soir, mieux vaut une lumière douce et chaude.',
     sources: [MIEUX_DORMIR, AASM],
   },
   'se-relever': {
     nom: "Quand le sommeil ne vient pas",
     pourquoi:
-      "Après une vingtaine de minutes sans dormir, se lever pour une activité calme en lumière faible, puis revenir au lit quand le sommeil revient. Éviter les écrans et l'heure.",
+      "Si tu ne dors pas après une vingtaine de minutes, lève-toi et fais quelque chose de calme, avec peu de lumière. Retourne au lit quand le sommeil revient. Évite les écrans, et ne regarde pas l'heure.",
     sources: [AASM, MIEUX_DORMIR],
   },
   'consulter-insomnie': {
-    nom: 'Difficultés qui durent',
+    nom: 'Mal dormir pendant des mois',
     pourquoi:
-      "Depuis environ 3 mois, tu notes des nuits difficiles au moins 3 fois par semaine. Cela vaut la peine d'en parler à ton médecin : des traitements sans médicament existent.",
+      "Depuis environ 3 mois, tu notes des nuits difficiles au moins 3 fois par semaine. Parles-en à ton médecin : il existe des traitements sans médicament.",
     sources: [
       { organisme: 'Santé.fr, service public', titre: 'Insomnie', url: 'https://www.sante.fr/insomnie' },
       {
@@ -111,9 +111,9 @@ export const CONSEILS = {
     ],
   },
   'consulter-respiration': {
-    nom: 'Ronflements ou pauses respiratoires',
+    nom: "Ronfler fort, ou s'arrêter de respirer la nuit",
     pourquoi:
-      "Des ronflements importants ou des pauses dans la respiration méritent d'être signalés à ton médecin.",
+      "Si tu ronfles fort, ou si ta respiration s'arrête par moments la nuit, parles-en à ton médecin.",
     sources: [
       {
         organisme: 'Assurance Maladie',
@@ -123,7 +123,7 @@ export const CONSEILS = {
     ],
   },
   'consulter-volant': {
-    nom: 'Somnolence au volant',
+    nom: 'Avoir sommeil au volant',
     pourquoi: "Ne conduis pas quand tu as sommeil, arrête-toi dès les premiers signes, et parles-en vite à ton médecin.",
     sources: [
       MIEUX_DORMIR,

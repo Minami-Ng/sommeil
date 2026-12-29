@@ -4,18 +4,30 @@ import type { Cause, DateLocale, Heure } from '../domaine/types';
 
 export const NOMS_CAUSES: Record<Cause, string> = {
   rien: 'Rien',
-  occupe: 'Occupé',
-  'pas-sommeil': 'Pas sommeil',
-  'au-lit-sans-dormir': 'Au lit sans dormir',
-  autre: 'Autre',
+  occupe: 'Je faisais autre chose',
+  'pas-sommeil': "Je n'avais pas sommeil",
+  'au-lit-sans-dormir': "Je n'arrivais pas à m'endormir",
+  autre: 'Autre raison',
 };
+
+/** De 1 à 5 dans les données. */
+export const QUALITES = ['Très mal', 'Mal', 'Moyen', 'Bien', 'Très bien'] as const;
 
 export const NOMS_FACTEURS: Record<FacteurFixe, string> = {
   cafe: 'Café',
   alcool: 'Alcool',
   sport: 'Sport',
-  ecran: 'Écran ou jeu dans la dernière heure',
+  ecran: 'Écran avant de dormir',
   sieste: 'Sieste',
+};
+
+/** Les mêmes, posés en questions le matin. */
+export const QUESTIONS_FACTEURS: Record<FacteurFixe, string> = {
+  cafe: 'As-tu bu du café ?',
+  alcool: "As-tu bu de l'alcool ?",
+  sport: 'As-tu fait du sport ?',
+  ecran: "Un écran ou un jeu dans l'heure avant de dormir ?",
+  sieste: 'Combien de minutes de sieste ? (0 = aucune)',
 };
 
 // Espaces insécables : « 7 h 05 » ne doit jamais être coupé en fin de ligne.
