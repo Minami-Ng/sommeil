@@ -16,6 +16,7 @@ import { effacerExemple, ouvrirExemple } from '../donnees/exemple';
 import type { Contenu } from '../donnees/sauvegarde';
 import { Puce } from './champs';
 import { Comparaisons } from './Comparaisons';
+import { Loir } from './Loir';
 import { NOMS_CAUSES, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
 
@@ -99,7 +100,8 @@ export function Tendances(props: Props) {
       </div>
 
       {notees.length === 0 ? (
-        <section className="carte">
+        <section className="carte vide">
+          <Loir />
           <p>{nuits.length === 0 ? 'Tes graphiques apparaîtront dès ta première nuit.' : 'Aucune nuit notée sur cette période.'}</p>
         </section>
       ) : (

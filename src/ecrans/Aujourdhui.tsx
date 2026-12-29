@@ -7,6 +7,7 @@ import type { DateLocale, Nuit } from '../domaine/types';
 import { changerReglages } from '../donnees/base';
 import type { Contenu } from '../donnees/sauvegarde';
 import { ListeDeSources } from './champs';
+import { Loir } from './Loir';
 import { dateDuJour, duree, heure, nuitsNotees } from './format';
 
 interface Props extends Contenu {
@@ -32,7 +33,10 @@ export function Aujourdhui(props: Props) {
 
   return (
     <>
-      <h1>{dateDuJour(jour)}</h1>
+      <header className="avec-loir">
+        <h1>{dateDuJour(jour)}</h1>
+        <Loir />
+      </header>
       {/* La nuit, ce bouton passe en premier : il doit se trouver sans chercher. */}
       {estLaNuit && boutonDeNuit}
       <DerniereNuit nuit={nuits.find((n) => n.dateReveil === jour)} saisir={saisir} />
@@ -87,13 +91,16 @@ function DerniereNuit({ nuit, saisir }: { nuit: Nuit | undefined; saisir: () => 
     <section className="carte">
       <h2>Dernière nuit</h2>
       {!nuit && (
-        <button type="button" className="principal" onClick={saisir}>
-          Saisir ma nuit
-        </button>
+        <>
+          <p>Comment as-tu dormi ?</p>
+          <button type="button" className="principal" onClick={saisir}>
+            Saisir ma nuit
+          </button>
+        </>
       )}
       {nuit && (
         <p>
-          <span className="grand">{estDormie(nuit) ? duree(tempsDeSommeil(nuit)) : '0 h'}</span> de sommeil
+          <span className="grand accueil">{estDormie(nuit) ? duree(tempsDeSommeil(nuit)) : '0 h'}</span> de sommeil
         </p>
       )}
     </section>

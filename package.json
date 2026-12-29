@@ -8,7 +8,8 @@
     "test": "vitest run",
     "test:detail": "vitest run --reporter=verbose",
     "types": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "icones": "node outils/icones.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

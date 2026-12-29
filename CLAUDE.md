@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs et typographie. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -31,6 +31,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `npm run test:detail` : pareil, avec le nom de chaque test
 - `npm run types` : vérifier les types
 - `npm run build` : fabriquer la version à mettre en ligne
+- `npm run icones` : refaire les 3 icônes PNG après un changement de `src/images/loir.svg` (utilise Edge, sous Windows)
 
 ## Organisation du code
 `src/domaine/` : la logique, en fonctions pures testées, sans lien avec l'affichage ni la base.
@@ -58,7 +59,9 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
 
-`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` les textes.
+`src/images/loir.svg` : la mascotte, seule source du dessin (icône et écrans). `outils/icones.mjs` en tire les PNG de `public/`.
+
+`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `Loir.tsx` la mascotte, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` les textes.
 
 ## Périmètre V1
 
@@ -199,6 +202,14 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Jamais de conseil tiré d'une comparaison** : elle montre un lien, pas une cause.
 - **Textes** : passer par `duree`, `heure`, `pourcent` et `nuitsNotees` (`format.ts`), qui gèrent les espaces insécables et le singulier.
 - **Gestes répétés** : ce qui ne dépend pas de la nuit choisie ne se recalcule pas quand le doigt glisse sur un graphique. Vérifié avec plus de 3 ans de nuits.
+
+### Mascotte, couleurs et texte (après la V1)
+- **Mascotte** : un loir endormi, roulé en boule, dont la queue forme un croissant de lune. Toujours endormi : il ne réagit jamais aux nuits (ni triste, ni fier), pour ne pas culpabiliser.
+- **Où elle apparaît** : icône, haut d'Aujourd'hui, nuit enregistrée, Tendances sans nuit. Jamais dans le formulaire (vitesse), ni sur une nuit sans sommeil, ni sur l'écran de nuit (lumière).
+- **Couleurs** : tirées de la mascotte et déclarées une seule fois, en haut de `styles.css`. Nuit prune (fonds), crème (texte), abricot (seul accent). La couleur de fond est aussi dans `index.html` et `vite.config.ts` : les changer ensemble.
+- **Graphiques** : couple #cf8540 (occupé) et #7b93ea (endormissement), revérifié pour les daltoniens sur la carte #1f1829.
+- **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
+- **Nouvelle icône** : visible seulement après réinstallation, ce qui efface les données. Ordre à suivre : sauvegarder, supprimer, réinstaller, restaurer. Les couleurs et les textes, eux, arrivent sans réinstaller.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

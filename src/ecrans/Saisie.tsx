@@ -5,6 +5,7 @@ import type { DateLocale, Nuit } from '../domaine/types';
 import { base } from '../donnees/base';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
+import { Loir } from './Loir';
 import { NOMS_CAUSES, duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
@@ -108,11 +109,16 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
   const taux = efficacite(nuit);
   return (
     <section className="carte">
-      <p className="discret">Nuit enregistrée</p>
       {estDormie(nuit) ? (
         <>
-          <p className="grand">{duree(tempsDeSommeil(nuit))}</p>
-          <p>de sommeil</p>
+          <div className="avec-loir">
+            <div>
+              <p className="discret">Nuit enregistrée</p>
+              <p className="grand accueil">{duree(tempsDeSommeil(nuit))}</p>
+              <p>de sommeil</p>
+            </div>
+            <Loir />
+          </div>
           <dl>
             <dt>Au lit</dt>
             <dd>
@@ -135,7 +141,10 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
           </dl>
         </>
       ) : (
-        <p className="grand">Nuit sans sommeil</p>
+        <>
+          <p className="discret">Nuit enregistrée</p>
+          <p className="grand">Nuit sans sommeil</p>
+        </>
       )}
       <button type="button" onClick={corriger}>
         Corriger cette nuit
