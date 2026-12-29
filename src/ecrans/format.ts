@@ -31,6 +31,22 @@ export function dateDuJour(date: DateLocale): string {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
+/** 'mar.' */
+export function jourCourt(date: DateLocale): string {
+  return formater(date, { weekday: 'short' });
+}
+
+/** '29 déc.' */
+export function dateCourte(date: DateLocale): string {
+  return formater(date, { day: 'numeric', month: 'short' });
+}
+
+/** 'Mar. 29 déc.' */
+export function jourEtDate(date: DateLocale): string {
+  const texte = formater(date, { weekday: 'short', day: 'numeric', month: 'short' });
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
 export function dateLongue(date: DateLocale): string {
   return formater(date, { day: 'numeric', month: 'long', year: 'numeric' });
 }

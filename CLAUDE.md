@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 5 terminée : Aujourd'hui, routine, écran de nuit, objectif. En attente de l'accord de l'utilisateur avant l'étape 6. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 6 terminée : Tendances et son exemple inventé. En attente de l'accord de l'utilisateur avant l'étape 7. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -43,6 +43,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `soir.ts` : ce que montre Aujourd'hui (soirée en cours, cible, routine, action du soir)
 - `conseils.ts` : TOUS les conseils, chacun avec ses sources
 - `consulter.ts` : quand suggérer un médecin
+- `tendances.ts` : une ligne par jour pour les graphiques, moyennes, semaine / week-end
+- `exemple.ts` : nuits inventées pour essayer Tendances
 - `habitudes.ts` : heures habituelles pour préremplir la saisie
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
 - `facteurs.ts` : les 2 facteurs personnalisables
@@ -52,9 +54,10 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `base.ts` : base Dexie `sommeil`, version 2 (tables `nuits` et `reglages`), avec ses migrations
 - `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
 - `csv.ts` : export CSV
+- `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
 
-`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `format.ts` les textes.
+`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` les textes.
 
 ## Périmètre V1
 
@@ -175,6 +178,18 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Ajouter un conseil** : ouvrir la page source et y lire la phrase qui le justifie. Ne rien écrire de plus que ce qu'elle dit.
 - **`changerReglages`** : passer une fonction quand la nouvelle valeur dépend de l'ancienne.
 - **Migration publiée = figée** : pour changer la structure, ajouter `version(3)` avec son test, et augmenter la version du fichier de sauvegarde en continuant de lire les anciennes.
+
+### Précisées pendant l'étape 6
+- **Exemple** : ouvert depuis Tendances, en lecture seule, avec un bandeau toujours visible. La saisie, les réglages et les sauvegardes ne lisent que la base `sommeil`. Une base `sommeil-exemple` restée là (app fermée en plein exemple) est effacée à la visite suivante de Tendances.
+- **Nuit manquante** : un trou, jamais un zéro ni une ligne qui relie. Une valeur de 0 laisse un petit trait.
+- **Moyenne sur 7 jours** : à partir de 4 nuits, et elle compte les nuits d'avant la période affichée.
+- **Retard de mise au lit** : comparé à la cible de cette nuit-là. En avance = négatif, compté tel quel dans la moyenne. Sans plan, il n'est pas affiché.
+- **Trois retards, trois graphiques, une seule échelle** : ne jamais les additionner ni les empiler.
+- **Coucher et lever** : de l'extinction des feux à la sortie du lit, comme le plan et la régularité.
+- **Week-end** : nuits qui se terminent un samedi ou un dimanche.
+- **Couleurs** : orange = occupé, bleu = endormissement, partout. Gris = le reste. Couple contrôlé pour les daltoniens : le revérifier avant tout changement.
+- **Période de départ** : 7 jours, puis 30 dès qu'il y a une nuit de plus de 7 jours.
+- **Lecture d'une nuit** : toucher un graphique la montre dans tous. Tous les chiffres sont aussi dans un tableau, en bas de l'écran.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

@@ -13,6 +13,7 @@ import {
   restaurer,
 } from './base';
 import { ecrireCSV } from './csv';
+import { NOM_BASE_EXEMPLE, effacerExemple, ouvrirExemple } from './exemple';
 import { ecrireSauvegarde, lireSauvegarde, rappelSauvegarde } from './sauvegarde';
 
 const NUITS: Nuit[] = [
@@ -168,6 +169,24 @@ describe('plan enregistré', () => {
     expect(objectif).toEqual({ dureeVisee: 450, leverSouhaite: '06:30' });
     await b.delete();
   });
+});
+
+test('l’exemple vit dans sa propre base et ne touche jamais aux vraies nuits', async () => {
+  const vraie = new BaseSommeil(); // Le vrai nom de base, celui de l'app.
+  await vraie.nuits.bulkAdd(NUITS);
+  await changerReglages(REGLAGES, vraie);
+  const avant = await lireTout(vraie);
+
+  const exemple = await ouvrirExemple('2026-06-11');
+  expect(exemple.nuits.length).toBeGreaterThan(60);
+  expect(await ouvrirExemple('2026-06-11')).toEqual(exemple); // Rouvrir ne duplique rien.
+  expect(await lireTout(vraie)).toEqual(avant);
+  expect(NOM_BASE_EXEMPLE).not.toBe(vraie.name);
+
+  await effacerExemple();
+  expect(await Dexie.exists(NOM_BASE_EXEMPLE)).toBe(false);
+  expect(await lireTout(vraie)).toEqual(avant);
+  await vraie.delete();
 });
 
 describe('fichiers refusés', () => {

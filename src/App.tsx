@@ -7,11 +7,13 @@ import { Aujourdhui } from './ecrans/Aujourdhui';
 import { EcranDeNuit } from './ecrans/EcranDeNuit';
 import { Reglages } from './ecrans/Reglages';
 import { Saisie } from './ecrans/Saisie';
+import { Tendances } from './ecrans/Tendances';
 import { useMoment } from './ecrans/useMoment';
 
 const ONGLETS = [
   { id: 'aujourdhui', nom: "Aujourd'hui" },
   { id: 'saisie', nom: 'Saisie' },
+  { id: 'tendances', nom: 'Tendances' },
   { id: 'reglages', nom: 'Réglages' },
 ] as const;
 
@@ -57,6 +59,7 @@ export function App() {
         {contenu && onglet === 'saisie' && (
           <Saisie {...contenu} aujourdhui={aujourdhui} jour={jour} ouvrirReglages={() => aller('reglages')} />
         )}
+        {contenu && onglet === 'tendances' && <Tendances {...contenu} jour={jour} />}
         {contenu && onglet === 'reglages' && <Reglages {...contenu} aujourdhui={aujourdhui} />}
       </main>
       <nav aria-label="Écrans">
