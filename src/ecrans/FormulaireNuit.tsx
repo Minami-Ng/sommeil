@@ -15,7 +15,7 @@ import { CAUSES, type DateLocale, type Facteurs, type Nuit, type Reglages } from
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 import { base } from '../donnees/base';
 import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
-import { NOMS_CAUSES } from './format';
+import { NOMS_CAUSES, NOMS_FACTEURS } from './format';
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90] as const;
 const NOMBRE_REVEILS = [0, 1, 2, 3, 4, 5] as const;
@@ -168,7 +168,7 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         {essaye && manquants.length > 0 && <p className="erreur">Il manque une réponse plus haut.</p>}
         {bloque && <p className="erreur">{problemes[0]!.message}</p>}
         {aVerifier && !bloque && <p className="attention">{aVerifier.message}</p>}
-        {echec && <p className="erreur">L'enregistrement a échoué. Rien n'est perdu à l'écran : réessaie.</p>}
+        {echec && <p className="erreur">L'enregistrement a échoué. Rien n'est perdu à l'écran : réessaie.</p>}
         <button type="submit" className="principal">
           {aVerifier && !bloque ? 'Oui, enregistrer' : 'Enregistrer'}
         </button>
@@ -191,21 +191,21 @@ function FacteursDeLaVeille(props: {
   return (
     <details className="carte">
       <summary>Facteurs de la veille (facultatif)</summary>
-      <OuiNon titre="Café" valeur={ouiNon(f.dernierCafe)} onChange={(v) => onChange({ dernierCafe: heureSi(v, props.cafeHabituel) })}>
+      <OuiNon titre={NOMS_FACTEURS.cafe} valeur={ouiNon(f.dernierCafe)} onChange={(v) => onChange({ dernierCafe: heureSi(v, props.cafeHabituel) })}>
         <LigneHeure titre="Le dernier à" valeur={f.dernierCafe ?? ''} onChange={(h) => onChange({ dernierCafe: h })} erreur={erreurDe('dernierCafe')} />
       </OuiNon>
-      <OuiNon titre="Alcool" valeur={f.alcool} onChange={(alcool) => onChange({ alcool })} />
-      <OuiNon titre="Sport" valeur={ouiNon(f.sport)} onChange={(v) => onChange({ sport: heureSi(v, props.sportHabituel) })}>
+      <OuiNon titre={NOMS_FACTEURS.alcool} valeur={f.alcool} onChange={(alcool) => onChange({ alcool })} />
+      <OuiNon titre={NOMS_FACTEURS.sport} valeur={ouiNon(f.sport)} onChange={(v) => onChange({ sport: heureSi(v, props.sportHabituel) })}>
         <LigneHeure titre="À" valeur={f.sport ?? ''} onChange={(h) => onChange({ sport: h })} erreur={erreurDe('sport')} />
       </OuiNon>
       <OuiNon
-        titre="Écran ou jeu dans la dernière heure"
+        titre={NOMS_FACTEURS.ecran}
         valeur={f.ecranDerniereHeure}
         onChange={(ecranDerniereHeure) => onChange({ ecranDerniereHeure })}
       />
       <ChoixNombre
         id="siesteMinutes"
-        titre="Sieste, en minutes (0 = pas de sieste)"
+        titre={`${NOMS_FACTEURS.sieste}, en minutes (0 = pas de sieste)`}
         unite="minutes"
         valeurs={[0, 10, 20, 30, 60, 90]}
         valeur={f.siesteMinutes}

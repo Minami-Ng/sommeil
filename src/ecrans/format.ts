@@ -1,4 +1,5 @@
 import { ajouterJours } from '../domaine/temps';
+import type { FacteurFixe } from '../domaine/comparaison';
 import type { Cause, DateLocale, Heure } from '../domaine/types';
 
 export const NOMS_CAUSES: Record<Cause, string> = {
@@ -9,16 +10,36 @@ export const NOMS_CAUSES: Record<Cause, string> = {
   autre: 'Autre',
 };
 
+export const NOMS_FACTEURS: Record<FacteurFixe, string> = {
+  cafe: 'Café',
+  alcool: 'Alcool',
+  sport: 'Sport',
+  ecran: 'Écran ou jeu dans la dernière heure',
+  sieste: 'Sieste',
+};
+
+// Espaces insécables : « 7 h 05 » ne doit jamais être coupé en fin de ligne.
+
 /** 425 -> '7 h 05' ; 45 -> '45 min' */
 export function duree(minutes: number): string {
   const total = Math.round(minutes);
-  if (total < 60) return `${total} min`;
-  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`;
+  if (total < 60) return `${total}\u00A0min`;
+  return `${Math.floor(total / 60)}\u00A0h\u00A0${String(total % 60).padStart(2, '0')}`;
 }
 
 /** '07:30' -> '7 h 30' */
 export function heure(h: Heure): string {
-  return `${Number(h.slice(0, 2))} h ${h.slice(3)}`;
+  return `${Number(h.slice(0, 2))}\u00A0h\u00A0${h.slice(3)}`;
+}
+
+/** 1 -> '1 nuit' ; 12 -> '12 nuits' */
+export function nuitsNotees(n: number): string {
+  return `${n}\u00A0nuit${n > 1 ? 's' : ''}`;
+}
+
+/** 91.6 -> '92 %' */
+export function pourcent(v: number): string {
+  return `${Math.round(v)}\u00A0%`;
 }
 
 function formater(date: DateLocale, options: Intl.DateTimeFormatOptions): string {

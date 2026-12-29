@@ -20,7 +20,7 @@ export interface Conseil {
 const AMELI = 'https://www.ameli.fr/assure/sante/themes';
 const MIEUX_DORMIR: Source = {
   organisme: 'Assurance Maladie',
-  titre: "Comment mieux dormir à l'âge adulte ?",
+  titre: "Comment mieux dormir à l'âge adulte ?",
   url: `${AMELI}/insomnie-adulte/vivre-insomnie`,
 };
 const AASM: Source = {
@@ -57,7 +57,7 @@ export const CONSEILS = {
   'attendre-sommeil': {
     nom: 'Aller au lit quand le sommeil arrive',
     pourquoi:
-      "Se coucher quand on a vraiment sommeil augmente les chances de s'endormir vite. Les signes : bâillements, paupières lourdes.",
+      "Se coucher quand on a vraiment sommeil augmente les chances de s'endormir vite. Les signes : bâillements, paupières lourdes.",
     sources: [
       {
         organisme: 'Stanford Health Care (en anglais)',
@@ -75,7 +75,7 @@ export const CONSEILS = {
       MIEUX_DORMIR,
       {
         organisme: 'Assurance Maladie',
-        titre: "Insomnie de l'adulte : facteurs favorisants",
+        titre: "Insomnie de l'adulte : facteurs favorisants",
         url: `${AMELI}/insomnie-adulte/definition-facteurs-favorisants`,
       },
     ],
@@ -99,12 +99,12 @@ export const CONSEILS = {
   'consulter-insomnie': {
     nom: 'Difficultés qui durent',
     pourquoi:
-      "Depuis environ 3 mois, tu notes des nuits difficiles au moins 3 fois par semaine. Cela vaut la peine d'en parler à ton médecin : des traitements sans médicament existent.",
+      "Depuis environ 3 mois, tu notes des nuits difficiles au moins 3 fois par semaine. Cela vaut la peine d'en parler à ton médecin : des traitements sans médicament existent.",
     sources: [
       { organisme: 'Santé.fr, service public', titre: 'Insomnie', url: 'https://www.sante.fr/insomnie' },
       {
         organisme: 'Assurance Maladie',
-        titre: 'Insomnie : quand consulter un médecin ?',
+        titre: 'Insomnie : quand consulter un médecin ?',
         url: `${AMELI}/insomnie-adulte/diagnostic-evolution`,
       },
       AASM,

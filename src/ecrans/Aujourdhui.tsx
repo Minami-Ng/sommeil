@@ -7,7 +7,7 @@ import type { DateLocale, Nuit } from '../domaine/types';
 import { changerReglages } from '../donnees/base';
 import type { Contenu } from '../donnees/sauvegarde';
 import { ListeDeSources } from './champs';
-import { dateDuJour, duree, heure } from './format';
+import { dateDuJour, duree, heure, nuitsNotees } from './format';
 
 interface Props extends Contenu {
   jour: DateLocale;
@@ -105,7 +105,7 @@ function Action({ id, plan, routine }: { id: IdConseil; plan: PlanDuSoir; routin
     <div>
       <p className="action">{texteAction(id, plan, routine)}</p>
       <details className="pourquoi">
-        <summary>Pourquoi ?</summary>
+        <summary>Pourquoi ?</summary>
         <p>{CONSEILS[id].pourquoi}</p>
         <ListeDeSources sources={CONSEILS[id].sources} />
       </details>
@@ -147,11 +147,11 @@ function Cible({ plan, jour, leverSouhaite }: { plan: Pret; jour: DateLocale; le
       </dl>
       <p className="discret">
         {expliquer(plan)}
-        {cible.lever !== leverSouhaite && ` Lever visé à terme : ${heure(leverSouhaite)}.`}
+        {cible.lever !== leverSouhaite && ` Lever visé à terme : ${heure(leverSouhaite)}.`}
       </p>
       {leverPropose && (
         <div className="confirmation">
-          <p>Ton coucher a suivi. Avancer le lever à {heure(leverPropose)} dès demain ?</p>
+          <p>Ton coucher a suivi. Avancer le lever à {heure(leverPropose)} dès demain ?</p>
           <button type="button" className="principal" onClick={() => repondre(true)}>
             Avancer à {heure(leverPropose)}
           </button>
@@ -171,24 +171,24 @@ function Cible({ plan, jour, leverSouhaite }: { plan: Pret; jour: DateLocale; le
 
 /** Dit en une phrase d'où vient la cible, avec les chiffres qui ont servi. */
 function expliquer({ decision }: Pret): string {
-  if (!decision) return 'Point de départ : tes horaires réels des 7 derniers jours.';
+  if (!decision) return 'Point de départ : tes horaires réels des 7 derniers jours.';
   const { bilan, raison } = decision;
   const moyen = bilan.coucherMoyen && heure(bilan.coucherMoyen);
   switch (raison) {
     case 'coucher-avance':
       return `Un peu plus tôt que ton coucher moyen des 7 derniers jours (${moyen}).`;
     case 'endormissement-long':
-      return `Tu mets en moyenne ${duree(bilan.endormissementMoyen!)} à t'endormir : la cible n'avance pas pour l'instant.`;
+      return `Tu mets en moyenne ${duree(bilan.endormissementMoyen!)} à t'endormir : la cible n'avance pas pour l'instant.`;
     case 'palier-en-cours':
       return "La cible reste la même pendant 7 nuits, le temps de s'y habituer.";
     case 'cible-pas-tenue':
-      return `${bilan.nuitsProches} nuits sur ${bilan.nuitsDormies} proches de la cible. Elle avancera à partir de ${NUITS_PROCHES_REQUISES}.`;
+      return `${nuitsNotees(bilan.nuitsProches)} sur ${bilan.nuitsDormies} ${bilan.nuitsProches > 1 ? 'proches' : 'proche'} de la cible. Elle avancera à partir de ${NUITS_PROCHES_REQUISES}.`;
     case 'coucher-moyen-trop-tard':
-      return `Coucher moyen des 7 derniers jours : ${moyen}. La cible t'attend, elle n'avance pas.`;
+      return `Coucher moyen des 7 derniers jours : ${moyen}. La cible t'attend, elle n'avance pas.`;
     case 'limite-atteinte':
-      return "Ce coucher laisse assez de temps pour la durée visée : la cible n'a pas besoin d'avancer.";
+      return "Ce coucher laisse assez de temps pour la durée visée : la cible n'a pas besoin d'avancer.";
     case 'pas-assez-de-nuits':
-      return 'Moins de 4 nuits notées sur 7 jours : la cible ne change pas.';
+      return 'Moins de 4 nuits notées sur 7 jours : la cible ne change pas.';
   }
 }
 
@@ -218,7 +218,7 @@ function AideAlarme({ heureAlarme }: { heureAlarme: string }) {
   return (
     <details className="pourquoi">
       <summary>Être prévenu par une alarme</summary>
-      <p>L'app n'envoie pas de notification. L'iPhone peut sonner à sa place :</p>
+      <p>L'app n'envoie pas de notification. L'iPhone peut sonner à sa place :</p>
       <ol>
         <li>Ouvre l'app Horloge, puis Alarmes.</li>
         <li>Touche + et choisis {heureAlarme}.</li>

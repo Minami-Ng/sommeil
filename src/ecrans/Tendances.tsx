@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { regularite } from '../domaine/calculs';
 import { repartitionCauses } from '../domaine/causes';
 import { enHeure } from '../domaine/temps';
@@ -15,7 +15,8 @@ import { CAUSES, type Cause, type DateLocale, type Nuit } from '../domaine/types
 import { effacerExemple, ouvrirExemple } from '../donnees/exemple';
 import type { Contenu } from '../donnees/sauvegarde';
 import { Puce } from './champs';
-import { NOMS_CAUSES, dateCourte, duree, heure, jourCourt, jourEtDate } from './format';
+import { Comparaisons } from './Comparaisons';
+import { NOMS_CAUSES, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
 
 interface Props extends Contenu {
@@ -62,7 +63,7 @@ export function Tendances(props: Props) {
     window.scrollTo(0, 0);
   };
 
-  const jours = joursDeTendance(nuits, reglages.cibles, jour, periode);
+  const jours = useMemo(() => joursDeTendance(nuits, reglages.cibles, jour, periode), [nuits, reglages.cibles, jour, periode]);
   const index = jours.findIndex((j) => j.date === dateChoisie);
   const milieu = Math.floor(periode / 2);
   const vue: Vue = {
@@ -82,7 +83,7 @@ export function Tendances(props: Props) {
     <>
       {dansExemple && (
         <div className="bandeau">
-          <span>Exemple : nuits inventées</span>
+          <span>Exemple : nuits inventées</span>
           <button type="button" onClick={quitterExemple}>
             Quitter
           </button>
@@ -113,6 +114,7 @@ export function Tendances(props: Props) {
           <Chiffres jours={jours} />
         </>
       )}
+      {nuits.length > 0 && <Comparaisons nuits={nuits} personnalises={reglages.facteursPersonnalises} />}
       {!dansExemple && (
         <button type="button" className="large" onClick={() => void voirExemple()}>
           Voir un exemple avec des nuits inventées
@@ -125,7 +127,6 @@ export function Tendances(props: Props) {
 // --- Briques communes ---
 
 const position = (p: number) => heure(enHeure(p));
-const nuitsNotees = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
 
 /** Le chiffre en grand : la moyenne, ou la nuit choisie sur un graphique. */
 function Lecture({ valeur, detail }: { valeur: string; detail: string }) {
@@ -147,7 +148,7 @@ const Cle = ({ classe, children }: { classe: string; children: ReactNode }) => (
 );
 
 const CleMoyenne = ({ visible }: { visible: boolean }) =>
-  visible ? <Cle classe="trait">moyenne sur 7 jours</Cle> : <span>moyenne sur 7 jours : à partir de 4 nuits</span>;
+  visible ? <Cle classe="trait">moyenne sur 7 jours</Cle> : <span>moyenne sur 7 jours : à partir de 4 nuits</span>;
 
 const sansNuit = (j: JourDeTendance) => `${jourEtDate(j.date)} : pas de nuit notée`;
 
@@ -194,7 +195,7 @@ function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }
       <Legende>
         <Cle classe="neutre">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.sommeilMoyen !== null)} />
-        {visee !== null && <Cle classe="pointille">visée : {duree(visee)}</Cle>}
+        {visee !== null && <Cle classe="pointille">visée : {duree(visee)}</Cle>}
       </Legende>
     </section>
   );
@@ -363,8 +364,8 @@ function Causes({ nuits }: { nuits: Nuit[] }) {
             ))}
           </ul>
           <Legende>
-            <Cle classe="occupe">occupé : {nuitsNotees(comportement)}</Cle>
-            <Cle classe="endormissement">endormissement : {nuitsNotees(endormissement)}</Cle>
+            <Cle classe="occupe">occupé : {nuitsNotees(comportement)}</Cle>
+            <Cle classe="endormissement">endormissement : {nuitsNotees(endormissement)}</Cle>
           </Legende>
           <p className="discret">
             Sur {nuitsNotees(nombreNuits)} avec une réponse. Une nuit peut avoir plusieurs causes
@@ -410,7 +411,7 @@ function SemaineEtWeekend({ jours }: { jours: JourDeTendance[] }) {
           </tr>
         </tbody>
       </table>
-      <p className="discret">Moyennes. Week-end : les nuits qui se terminent un samedi ou un dimanche.</p>
+      <p className="discret">Moyennes. Week-end : les nuits qui se terminent un samedi ou un dimanche.</p>
     </section>
   );
 }
@@ -419,7 +420,6 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
   const { valeur, nuits } = resumer(jours, 'efficacite');
   if (valeur === null) return null;
   const bas = Math.min(60, Math.floor(Math.min(...jours.map((j) => j.efficacite ?? 100)) / 20) * 20);
-  const pourcent = (v: number) => `${Math.round(v)} %`;
   return (
     <section className="carte">
       <h2>Efficacité</h2>
@@ -492,8 +492,8 @@ function Chiffres({ jours }: { jours: JourDeTendance[] }) {
                 <td>{ou(j.retardMiseAuLit, enAvance)}</td>
                 <td>{ou(j.avantExtinction, duree)}</td>
                 <td>{ou(j.endormissement, duree)}</td>
-                <td>{ou(j.efficacite, (v) => `${Math.round(v)} %`)}</td>
-                <td>{ou(j.efficaciteMoyenne, (v) => `${Math.round(v)} %`)}</td>
+                <td>{ou(j.efficacite, pourcent)}</td>
+                <td>{ou(j.efficaciteMoyenne, pourcent)}</td>
               </tr>
             ))}
           </tbody>

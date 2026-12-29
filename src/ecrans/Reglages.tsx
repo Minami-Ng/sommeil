@@ -16,13 +16,11 @@ import { ecrireCSV } from '../donnees/csv';
 import { remettreFichier } from '../donnees/fichier';
 import { ecrireSauvegarde, lireSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce } from './champs';
-import { dateLongue, duree } from './format';
+import { dateLongue, duree, nuitsNotees } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
 }
-
-const nombreDeNuits = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
 
 export function Reglages({ nuits, reglages, aujourdhui }: Props) {
   return (
@@ -70,7 +68,7 @@ function MonObjectif({ objectif }: { objectif: Objectif | null }) {
         ))}
       </Groupe>
       <p className="discret">
-        Le plan part de tes horaires réels et avance de 15 minutes au plus par semaine : le coucher d'abord, le lever
+        Le plan part de tes horaires réels et avance de 15 minutes au plus par semaine : le coucher d'abord, le lever
         ensuite, avec ton accord.
       </p>
     </section>
@@ -96,7 +94,7 @@ function RoutineDuSoir({ reglages }: { reglages: ReglagesEnregistres }) {
   return (
     <section className="carte">
       <h2>Routine</h2>
-      <p className="discret">Combien de minutes avant le coucher conseillé ?</p>
+      <p className="discret">Combien de minutes avant le coucher conseillé ?</p>
       {/* Les deux listes ne se croisent pas : la préparation vient toujours après la fin des activités. */}
       {choix('finActivites', 'Fin des activités', [45, 60, 90, 120])}
       {choix('preparation', 'Préparation', [15, 20, 30, 40])}
@@ -106,7 +104,7 @@ function RoutineDuSoir({ reglages }: { reglages: ReglagesEnregistres }) {
           key={`${i}-${casesDuSoir[i] ?? ''}-${casesDuSoir.length}`}
           titre={`Case ${i + 1}`}
           valeur={casesDuSoir[i] ?? ''}
-          exemple="Par exemple : volets fermés"
+          exemple="Par exemple : volets fermés"
           onChange={(v) => void changerReglages((r) => ({ casesDuSoir: nommerCase(r.casesDuSoir, i, v) }))}
         />
       ))}
@@ -165,7 +163,7 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
     const texte = ecrireSauvegarde({ nuits, reglages }, aujourdhui);
     if (await remettreFichier(`sommeil-${aujourdhui}.json`, texte, 'application/json')) {
       await changerReglages({ derniereSauvegarde: aujourdhui });
-      setMessage({ texte: `Sauvegarde créée : ${nombreDeNuits(nuits.length)}. Vérifie que le fichier est bien rangé.` });
+      setMessage({ texte: `Sauvegarde créée : ${nuitsNotees(nuits.length)}. Vérifie que le fichier est bien rangé.` });
     }
   };
   const exporterCSV = () =>
@@ -182,7 +180,7 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
   const confirmerRestauration = async (contenu: Contenu) => {
     try {
       await restaurer(contenu);
-      setMessage({ texte: `${nombreDeNuits(contenu.nuits.length)} : tout est restauré.` });
+      setMessage({ texte: `${nuitsNotees(contenu.nuits.length)} : tout est restauré.` });
       setARestaurer(null);
     } catch {
       setMessage({ texte: "La restauration a échoué. Tes données actuelles n'ont pas changé.", erreur: true });
@@ -196,7 +194,7 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
     <section className="carte">
       <h2>Sauvegarde</h2>
       <p className="discret">
-        {nuits.length === 0 ? 'Aucune nuit enregistrée' : nombreDeNuits(nuits.length)} sur cet appareil.{' '}
+        {nuits.length === 0 ? 'Aucune nuit enregistrée' : nuitsNotees(nuits.length)} sur cet appareil.{' '}
         {reglages.derniereSauvegarde
           ? `Dernière sauvegarde le ${dateLongue(reglages.derniereSauvegarde)}.`
           : 'Aucune sauvegarde pour le moment.'}
@@ -221,15 +219,15 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Props) {
       {aRestaurer && (
         <div className="confirmation">
           <p>
-            Ce fichier contient {nombreDeNuits(aRestaurer.nuits.length)}
+            Ce fichier contient {nuitsNotees(aRestaurer.nuits.length)}
             {aRestaurer.reglages.derniereSauvegarde && ` (sauvegarde du ${dateLongue(aRestaurer.reglages.derniereSauvegarde)})`}.
             {nuits.length > 0 && ' Il remplacera tout ce qui est sur cet appareil.'}
           </p>
           {perdues > 0 && (
             <p className="attention">
               {perdues > 1
-                ? `${perdues} nuits présentes ici ne sont pas dans le fichier : elles seront perdues.`
-                : 'Une nuit présente ici n’est pas dans le fichier : elle sera perdue.'}
+                ? `${perdues} nuits présentes ici ne sont pas dans le fichier : elles seront perdues.`
+                : 'Une nuit présente ici n’est pas dans le fichier : elle sera perdue.'}
             </p>
           )}
           <button type="button" className={perdues > 0 ? 'danger' : 'principal'} onClick={() => void confirmerRestauration(aRestaurer)}>
@@ -273,7 +271,7 @@ function MesFacteurs({ facteurs }: { facteurs: FacteurPersonnalise[] }) {
     <section className="carte">
       <h2>Mes facteurs</h2>
       <p className="discret">
-        Deux questions oui / non à toi, ajoutées à la saisie. Pour changer de facteur, vide d'abord le champ : les
+        Deux questions oui / non à toi, ajoutées à la saisie. Pour changer de facteur, vide d'abord le champ : les
         anciennes réponses sont gardées.
       </p>
       {cases.map((f, i) => (
@@ -281,7 +279,7 @@ function MesFacteurs({ facteurs }: { facteurs: FacteurPersonnalise[] }) {
           key={f ? f.id : `vide-${i}-${actifs.length}`}
           titre={`Facteur ${i + 1}`}
           valeur={f?.nom ?? ''}
-          exemple="Par exemple : lecture"
+          exemple="Par exemple : lecture"
           onChange={(v) => void enregistrer(f?.id ?? null, v)}
         />
       ))}
@@ -297,7 +295,7 @@ function Effacement({ nombre }: { nombre: number }) {
       {confirmer ? (
         <div className="confirmation">
           <p>
-            Effacer {nombreDeNuits(nombre)} et les réglages de cet appareil ? C'est définitif, sauf si tu as un fichier de
+            Effacer {nuitsNotees(nombre)} et les réglages de cet appareil ? C'est définitif, sauf si tu as un fichier de
             sauvegarde.
           </p>
           <button

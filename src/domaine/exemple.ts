@@ -5,7 +5,7 @@ import { cibleEnVigueur } from './plan';
 import { ciblesAJour } from './soir';
 import { ajouterJours, enHeure, enMinutes } from './temps';
 import { matinDeWeekend } from './tendances';
-import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Cause, type DateLocale, type Nuit, type Reglages } from './types';
+import { FACTEURS_VIDES, REGLAGES_PAR_DEFAUT, type Cause, type DateLocale, type Facteurs, type Nuit, type Reglages } from './types';
 
 const JOURS = 97;
 const NUIT_BLANCHE = 52;
@@ -22,10 +22,12 @@ function tirage(graine: number): () => number {
 /** Une personne imaginaire qui suit le plan de l'app, avec des soirs plus difficiles que d'autres. */
 export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reglages } {
   const hasard = tirage(7);
+  const hasardFacteurs = tirage(21); // À part : les facteurs peuvent changer sans déplacer les nuits.
   const entre = (min: number, max: number) => Math.round((min + hasard() * (max - min)) / 5) * 5;
   const nuits: Nuit[] = [];
   const reglages: Reglages = {
     ...REGLAGES_PAR_DEFAUT,
+    facteursPersonnalises: [{ id: 'lecture', nom: 'Lecture au lit', actif: true }],
     objectif: { dureeVisee: 450, leverSouhaite: '07:00' },
   };
 
@@ -46,7 +48,20 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
     const sortie = enMinutes(cible?.lever ?? '08:00') + entre(-5, 15) + (weekend ? entre(25, 60) : 0);
     const nombreReveils = Math.floor(hasard() * 3);
 
-    const commun = { dateReveil, fuseau: 'Europe/Paris', causes, facteurs: FACTEURS_VIDES, note: '' };
+    // Lien inventé : café et écran sont plus fréquents les soirs difficiles ou occupés.
+    const arrive = (chance: number) => hasardFacteurs() < chance;
+    const facteurs: Facteurs = arrive(0.1)
+      ? FACTEURS_VIDES
+      : {
+          dernierCafe: arrive(difficile ? 0.95 : 0.3) ? '16:00' : 'aucun',
+          alcool: arrive(0.08),
+          sport: arrive(0.3) ? '18:30' : 'aucun',
+          ecranDerniereHeure: arrive(occupe ? 0.9 : 0.35),
+          siesteMinutes: arrive(0.05) ? 20 : 0,
+          personnalises: { lecture: arrive(0.5) },
+        };
+
+    const commun = { dateReveil, fuseau: 'Europe/Paris', causes, facteurs, note: '' };
     if (i === NUIT_BLANCHE) {
       nuits.push({ ...commun, type: 'blanche', qualite: null });
     } else if (!oubliee || i === JOURS - 1) {

@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 6 terminée : Tendances et son exemple inventé. En attente de l'accord de l'utilisateur avant l'étape 7. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -44,6 +44,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `conseils.ts` : TOUS les conseils, chacun avec ses sources
 - `consulter.ts` : quand suggérer un médecin
 - `tendances.ts` : une ligne par jour pour les graphiques, moyennes, semaine / week-end
+- `comparaison.ts` : nuits avec et sans chaque facteur, et part du hasard dans l'écart
 - `exemple.ts` : nuits inventées pour essayer Tendances
 - `habitudes.ts` : heures habituelles pour préremplir la saisie
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
@@ -190,6 +191,14 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Couleurs** : orange = occupé, bleu = endormissement, partout. Gris = le reste. Couple contrôlé pour les daltoniens : le revérifier avant tout changement.
 - **Période de départ** : 7 jours, puis 30 dès qu'il y a une nuit de plus de 7 jours.
 - **Lecture d'une nuit** : toucher un graphique la montre dans tous. Tous les chiffres sont aussi dans un tableau, en bas de l'écran.
+
+### Précisées pendant l'étape 7
+- **Comparaison des facteurs** : sur toutes les nuits, pas sur la période choisie (en 30 jours, on n'a presque jamais 10 nuits avec et 10 sans). Seulement les nuits dormies avec une réponse, et les facteurs encore actifs.
+- **Deux mesures seulement** : sommeil et endormissement. Chaque mesure ajoutée augmente le risque de fausse alerte.
+- **« Pas net »** : l'écart est sous 3 erreurs types, variation estimée sur les deux groupes réunis. Mesuré en distribuant les réponses au hasard : au moins une fausse alerte sur l'écran dans 5 à 8 % des cas, contre 1 fois sur 2 avec le seuil habituel de 2. Ne pas le baisser.
+- **Jamais de conseil tiré d'une comparaison** : elle montre un lien, pas une cause.
+- **Textes** : passer par `duree`, `heure`, `pourcent` et `nuitsNotees` (`format.ts`), qui gèrent les espaces insécables et le singulier.
+- **Gestes répétés** : ce qui ne dépend pas de la nuit choisie ne se recalcule pas quand le doigt glisse sur un graphique. Vérifié avec plus de 3 ans de nuits.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

@@ -5,7 +5,7 @@ import type { DateLocale, Nuit } from '../domaine/types';
 import { base } from '../donnees/base';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
-import { NOMS_CAUSES, duree, heure, nomDeLaNuit } from './format';
+import { NOMS_CAUSES, duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -123,7 +123,7 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
             {taux !== null && (
               <>
                 <dt>Efficacité</dt>
-                <dd>{Math.round(taux)} % du temps au lit passé à dormir</dd>
+                <dd>{pourcent(taux)} du temps au lit passé à dormir</dd>
               </>
             )}
             {nuit.causes.length > 0 && (

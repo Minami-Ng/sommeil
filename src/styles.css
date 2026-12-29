@@ -109,9 +109,11 @@ textarea { width: 100%; resize: vertical; }
 .date-choix input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .date-choix:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
 
-details.carte > summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
+/* Toute la bande du titre se touche, pas seulement le texte. */
+details.carte > summary { min-height: 60px; margin: -14px; padding: 0 14px; display: flex; align-items: center; cursor: pointer; }
 details.carte > summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; color: var(--discret); }
 details.carte[open] > summary::after { content: '−'; }
+details.carte[open] > summary { margin-bottom: 0; }
 details.carte > .groupe { margin-top: 16px; }
 
 /* Le bouton Enregistrer reste sous le pouce pendant la saisie. */
@@ -235,3 +237,16 @@ th { font-weight: 500; color: var(--discret); }
 tr > :first-child { text-align: left; padding-left: 0; }
 .defile { overflow-x: auto; margin-top: 10px; font-size: 0.9rem; }
 .defile th[scope='row'] { position: sticky; left: 0; background: var(--carte); }
+
+/* Comparaison des facteurs */
+.comparaison { margin-top: 18px; table-layout: fixed; font-size: 0.9rem; }
+.comparaison thead > tr > * { width: 20%; }
+.comparaison thead > tr > :first-child { width: 38%; }
+.comparaison thead > tr > :last-child { width: 22%; }
+.comparaison caption { font-size: 1rem; text-align: left; font-weight: 600; padding-bottom: 2px; }
+.comparaison th, .comparaison td { padding: 8px 0 8px 4px; }
+.comparaison thead small { display: block; font-size: 0.75rem; font-weight: 400; }
+.comparaison tbody th { white-space: normal; }
+.attente { list-style: none; margin: 8px 0 0; padding: 0; color: var(--discret); }
+.attente li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.attente span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
