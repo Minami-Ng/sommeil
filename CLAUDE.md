@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin. **En cours : simplification**, sur la branche `simplifier-ecrans` (fait : blocages, Aujourd'hui, Réglages ; reste : Ma nuit, Mes stats). Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin. **Simplification terminée** sur la branche `simplifier-ecrans`, pas encore en ligne : à fusionner dans `main` avec l'accord de l'utilisateur. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -80,7 +80,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - « Je n'arrive pas à dormir » : écran très sombre, texte court, ni heure ni chronomètre, aucune saisie. Conseil : après un moment (environ 20 min, sans regarder l'heure), se lever, activité calme en lumière faible, revenir au lit quand la somnolence arrive.
 
 ### 3. Tendances (7, 30, 90 jours)
-- Durée avec moyenne mobile sur 7 jours, plages coucher-lever, efficacité, activités du soir et du matin, semaine / week-end.
+- Visibles : durée avec moyenne mobile sur 7 jours, plages coucher-lever, habitudes comparées. Le reste (retards, activités, semaine / week-end, efficacité, tableau) dans « Plus de détails ».
 - Retard de mise au lit et endormissement affichés séparément.
 - Facteurs : comparaison seulement à partir de 10 nuits avec ET 10 nuits sans. Afficher le nombre de nuits et rappeler qu'un lien ne prouve pas une cause.
 
@@ -195,7 +195,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Week-end** : nuits qui se terminent un samedi ou un dimanche.
 - **Couleurs** : orange = occupé, bleu = endormissement, partout. Gris = le reste. Couple contrôlé pour les daltoniens : le revérifier avant tout changement.
 - **Période de départ** : 7 jours, puis 30 dès qu'il y a une nuit de plus de 7 jours.
-- **Lecture d'une nuit** : toucher un graphique la montre dans tous. Tous les chiffres sont aussi dans un tableau, en bas de l'écran.
+- **Lecture d'une nuit** : toucher un graphique la montre dans tous. Tous les chiffres sont aussi dans un tableau, dans « Plus de détails ».
 
 ### Précisées pendant l'étape 7
 - **Comparaison des facteurs** : sur toutes les nuits, pas sur la période choisie (en 30 jours, on n'a presque jamais 10 nuits avec et 10 sans). Seulement les nuits dormies avec une réponse, et les facteurs encore actifs.
@@ -235,18 +235,22 @@ Remplace les « raisons détaillées » (« Qu'est-ce qui a retardé ton sommeil
 - **Ne plus changer les questions sans raison forte** : un an de données ne vaut que si la question reste la même. Ajouter un choix est possible, en changer le sens non.
 - **Anciennes réponses** (`causes`, `raisonsLever`, `ecranDerniereHeure`) : gardées dans les nuits, visibles dans le récapitulatif et dans `ancienne_question_…` du CSV. Jamais converties : elles ne disent pas si c'était avant le lit ou au lit.
 - **Base et sauvegarde version 4** : « pas répondu » aux nouvelles questions pour les anciennes nuits. Les fichiers de version 1 à 3 se restaurent toujours.
-- **Noms courts** : deux ou trois choix par ligne sur 375 px, une question par écran au plus. Nuit complète : 12 appuis, heures non comprises.
+- **Noms courts** : deux ou trois choix par ligne sur 375 px.
 
-### Simplification (après la V1, en cours)
+### Simplification (après la V1)
 Demande de l'utilisateur : moins de mots, moins de choix, aucune répétition.
 - **Règles** : une information une seule fois par écran ; un titre ou une question en 6 mots si possible ; une aide seulement si l'on peut se tromper ; l'essentiel visible, le reste replié.
-- **Longueurs mesurées à 375 px** (écrans de 812 px, mots) : Aujourd'hui de 1,5 à 1 écran, de 124 à 27 mots ; Réglages de 3,3 à 1 écran, de 294 à 83 mots. À faire : Ma nuit (3,5 écrans, viser 2,5) et Mes stats (8 écrans, viser 3).
+- **Longueurs à 375 px** (écrans de 812 px, mots) : Aujourd'hui de 1,5 à 1 écran, de 124 à 27 mots ; Réglages de 3,3 à 1, de 294 à 83 ; Ma nuit de 3,5 à 2,5, de 263 à 172 ; Mes stats de 8 à 1,9, de 760 à 169. Mesurer à nouveau avant d'ajouter quelque chose.
 - **Un seul but** : l'heure de coucher, choisie par l'utilisateur à la place du lever et de la durée. L'app ne propose donc plus d'avancer le lever.
 - **`Cible.lever`** : lever habituel, qui dit seulement quand la nuit se termine. Ne plus l'afficher comme un conseil.
 - **Conversion** : lever souhaité - durée visée - 15 min, ou le dernier coucher conseillé s'il était plus tôt. Liste du soir et délai de préparation supprimés.
 - **Repère de Mes stats** : 7 h, le minimum conseillé, à la place de la durée visée.
 - **Conseil en plus** : affiché seulement s'il dit autre chose que les deux heures. Les autres sont dans « Pourquoi ? ».
 - **Réponses en cours** : gardées à chaque appui, une par nuit. Oubliées à l'enregistrement, à l'annulation, à la restauration et à la suppression. Si la forme de `Brouillon` change, augmenter la version dans `brouillons.ts`.
+- **« Plus… »** : les activités courantes sont visibles (`COURANTES` dans `FormulaireNuit.tsx`), les autres derrière « Plus… », placé avant « Rien » pour ne pas répondre « Rien » par défaut. Une réponse choisie reste toujours visible. Une activité cachée risque d'être moins souvent notée : ne pas changer cette liste sans raison, sinon un écart dans le temps viendrait de l'écran et pas des habitudes.
+- **Questions raccourcies, sens inchangé** : mêmes champs, mêmes réponses. Vérifié en rouvrant puis en enregistrant 88 nuits inventées : aucune différence. 4 réveils ou plus se tapent dans « Autre ».
+- **Habitudes comparées** : seuls les écarts nets sont écrits en toutes lettres, avec le nombre de nuits. Les autres tiennent en une ligne, « Pas net, peut-être le hasard ». Tous les chiffres sont dans « Tes habitudes, en chiffres ». Le titre ne dit pas « ce qui change ton sommeil », car un lien ne prouve pas une cause.
+- **Listes de réponses** : les 5 plus fréquentes, en le disant.
 - **Base et sauvegarde version 5** : les nuits ne changent pas. Les fichiers de version 1 à 4 se restaurent toujours.
 
 ### À trancher

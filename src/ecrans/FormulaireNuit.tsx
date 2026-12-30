@@ -33,13 +33,17 @@ import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
 import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_ETATS, QUALITES, QUESTIONS_FACTEURS } from './format';
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90] as const;
-const NOMBRE_REVEILS = [0, 1, 2, 3, 4, 5] as const;
+const NOMBRE_REVEILS = [0, 1, 2, 3] as const;
 
 // « Rien » en dernier : on lit d'abord les activités. Pas de sous-titres, pour répondre sans faire défiler.
 const AVANT_LE_LIT: readonly AvantLit[] = [...AVANT_LIT.filter((a) => a !== 'rien'), 'rien'];
 const DANS_LE_LIT: readonly AuLit[] = [...AU_LIT.filter((a) => a !== 'rien'), 'rien'];
 /** Sans « rien » : la question n'est posée que si l'on est resté au lit. */
 const AU_REVEIL: readonly ApresReveil[] = [...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'];
+
+/** Visibles tout de suite. Les autres sont derrière « Plus ». */
+const COURANTES: ReadonlySet<string> = new Set(['videos', 'reseaux', 'jeux', 'creation', 'lecture', 'rien']);
+const COURANTES_AU_REVEIL: ReadonlySet<string> = new Set(['videos', 'reseaux', ...MAL_A_SE_LEVER]);
 
 const MANQUANTS: Record<ChampManquant, string> = {
   minutesEndormissement: 'Choisis un nombre de minutes, même à peu près.',
@@ -114,81 +118,74 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         void enregistrer();
       }}
     >
-      <button
-        type="button"
-        className="puce large"
-        aria-pressed={b.pasDormi}
-        onClick={() => changer({ pasDormi: !b.pasDormi })}
-      >
-        Je n'ai pas dormi du tout
-      </button>
-
-      {!b.pasDormi && (
-        <>
-          <section className="carte">
-            <div>
-              <h2>À quelle heure ?</h2>
-              <p className="discret">Vérifie ces heures et change celles qui sont fausses.</p>
-            </div>
+      <section className="carte">
+        {!b.pasDormi && (
+          <>
+            <h2>Vérifie ces heures</h2>
             <LigneHeure titre="Au lit" aide="Même avec ton téléphone" valeur={b.heures.miseAuLit} onChange={heure('miseAuLit')} erreur={erreurDe('miseAuLit')} />
             <LigneHeure titre="Lumière éteinte" aide="Quand tu as voulu dormir" valeur={b.heures.essaiDormir} onChange={heure('essaiDormir')} erreur={erreurDe('essaiDormir')} />
-            <LigneHeure titre="Réveil" aide="Le dernier, pas ceux de la nuit" valeur={b.heures.reveilFinal} onChange={heure('reveilFinal')} erreur={erreurDe('reveilFinal')} />
-            <LigneHeure titre="Debout" aide="Quand tu as quitté ton lit" valeur={b.heures.sortieDuLit} onChange={heure('sortieDuLit')} erreur={erreurDe('sortieDuLit')} />
-          </section>
-          <section className="carte">
+            <LigneHeure titre="Réveil" aide="Le dernier" valeur={b.heures.reveilFinal} onChange={heure('reveilFinal')} erreur={erreurDe('reveilFinal')} />
+            <LigneHeure titre="Debout" valeur={b.heures.sortieDuLit} onChange={heure('sortieDuLit')} erreur={erreurDe('sortieDuLit')} />
+          </>
+        )}
+        <button
+          type="button"
+          className={b.pasDormi ? 'puce' : 'lien serre'}
+          aria-pressed={b.pasDormi}
+          onClick={() => changer({ pasDormi: !b.pasDormi })}
+        >
+          Je n'ai pas dormi du tout
+        </button>
+      </section>
+
+      {!b.pasDormi && (
+        <section className="carte">
+          <ChoixNombre
+            id="minutesEndormissement"
+            titre="Minutes pour t'endormir, environ ?"
+            unite="minutes"
+            valeurs={MINUTES}
+            valeur={b.minutesEndormissement}
+            onChange={(n) => changer({ minutesEndormissement: n })}
+            erreur={erreurDe('minutesEndormissement')}
+          />
+          <ChoixNombre
+            id="nombreReveils"
+            titre="Combien de réveils la nuit ?"
+            unite="réveils"
+            valeurs={NOMBRE_REVEILS}
+            valeur={b.nombreReveils}
+            onChange={(n) => changer({ nombreReveils: n })}
+            erreur={erreurDe('nombreReveils')}
+          />
+          {b.nombreReveils !== null && b.nombreReveils > 0 && (
             <ChoixNombre
-              id="minutesEndormissement"
-              titre="Combien de minutes pour t'endormir ?"
-              aide="À peu près, pas besoin d'être précis."
+              id="minutesReveils"
+              titre="Minutes de réveil la nuit, en tout ?"
               unite="minutes"
               valeurs={MINUTES}
-              valeur={b.minutesEndormissement}
-              onChange={(n) => changer({ minutesEndormissement: n })}
-              erreur={erreurDe('minutesEndormissement')}
+              valeur={b.minutesReveils}
+              onChange={(n) => changer({ minutesReveils: n })}
+              erreur={erreurDe('minutesReveils')}
             />
-            <ChoixNombre
-              id="nombreReveils"
-              titre="Combien de réveils pendant la nuit ?"
-              unite="réveils"
-              valeurs={NOMBRE_REVEILS}
-              valeur={b.nombreReveils}
-              onChange={(n) => changer({ nombreReveils: n })}
-              erreur={erreurDe('nombreReveils')}
-            />
-            {b.nombreReveils !== null && b.nombreReveils > 0 && (
-              <ChoixNombre
-                id="minutesReveils"
-                titre="Combien de minutes sans dormir, en tout ?"
-                aide="Additionne tous tes réveils de la nuit."
-                unite="minutes"
-                valeurs={MINUTES}
-                valeur={b.minutesReveils}
-                onChange={(n) => changer({ minutesReveils: n })}
-                erreur={erreurDe('minutesReveils')}
-              />
-            )}
-          </section>
-        </>
+          )}
+        </section>
       )}
 
       <section className="carte">
-        <div>
+        <div className="entete">
           <h2>Hier soir</h2>
-          <p className="discret">Réponds aussi après une bonne nuit : c'est en comparant qu'on apprend.</p>
+          <span className="discret">plusieurs choix possibles</span>
         </div>
-        <Groupe
-          titre={b.pasDormi ? 'Tu faisais quoi ?' : "Dans l'heure avant le lit, tu faisais quoi ?"}
-          aide="Plusieurs réponses possibles."
-          erreur={erreurDe('avantLit')}
-        >
-          <Choix choix={AVANT_LE_LIT} noms={NOMS_AVANT_LIT} valeur={b.avantLit} onChange={(avantLit) => changer({ avantLit })} />
+        <Groupe titre={b.pasDormi ? 'Que faisais-tu ?' : "Que faisais-tu l'heure avant le lit ?"} erreur={erreurDe('avantLit')}>
+          <Choix choix={AVANT_LE_LIT} courantes={COURANTES} noms={NOMS_AVANT_LIT} valeur={b.avantLit} onChange={(avantLit) => changer({ avantLit })} />
         </Groupe>
         {!b.pasDormi && sansDormir.soir && (
-          <Groupe titre="Et au lit, avant d'éteindre la lumière ?" erreur={erreurDe('auLit')}>
-            <Choix choix={DANS_LE_LIT} noms={NOMS_AU_LIT} valeur={b.auLit} onChange={(auLit) => changer({ auLit })} />
+          <Groupe titre="Et au lit, avant d'éteindre ?" erreur={erreurDe('auLit')}>
+            <Choix choix={DANS_LE_LIT} courantes={COURANTES} noms={NOMS_AU_LIT} valeur={b.auLit} onChange={(auLit) => changer({ auLit })} />
           </Groupe>
         )}
-        <Groupe titre="Au moment de dormir, tu étais comment ?" erreur={erreurDe('etats')}>
+        <Groupe titre="Au moment de dormir ?" erreur={erreurDe('etats')}>
           {ETATS.map((e) => (
             <Puce key={e} active={b.etats.includes(e)} onClick={() => changer({ etats: basculerEtat(b.etats, e) })}>
               {NOMS_ETATS[e]}
@@ -197,7 +194,7 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         </Groupe>
         {!b.pasDormi && (
           <OuiNon
-            titre="As-tu éteint la lumière plus tard que tu voulais ?"
+            titre="Lumière éteinte plus tard que voulu ?"
             valeur={b.plusTard}
             onChange={(plusTard) => changer({ plusTard })}
           />
@@ -207,17 +204,23 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
       <section className="carte">
         <h2>Ce matin</h2>
         {!b.pasDormi && sansDormir.matin && (
-          <Groupe titre="Au lit après ton réveil, tu faisais quoi ?" erreur={erreurDe('apresReveil')}>
-            <Choix choix={AU_REVEIL} noms={NOMS_APRES_REVEIL} valeur={b.apresReveil} onChange={(apresReveil) => changer({ apresReveil })} />
+          <Groupe titre="Au lit après ton réveil ?" erreur={erreurDe('apresReveil')}>
+            <Choix
+              choix={AU_REVEIL}
+              courantes={COURANTES_AU_REVEIL}
+              noms={NOMS_APRES_REVEIL}
+              valeur={b.apresReveil}
+              onChange={(apresReveil) => changer({ apresReveil })}
+            />
           </Groupe>
         )}
         <OuiNon
-          titre="Devais-tu te lever pour quelque chose ?"
+          titre="Devais-tu te lever ?"
           aide="Cours, travail, rendez-vous…"
           valeur={b.obligation}
           onChange={(obligation) => changer({ obligation })}
         />
-        <Groupe titre="Comment as-tu dormi ?" erreur={erreurDe('qualite')}>
+        <Groupe titre="Comment as-tu dormi ?" classe="echelle" erreur={erreurDe('qualite')}>
           {QUALITES.map((nom, i) => (
             <Puce key={nom} active={b.qualite === i + 1} onClick={() => changer({ qualite: b.qualite === i + 1 ? null : i + 1 })}>
               {nom}
@@ -235,12 +238,14 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         onChange={(modifs) => changer({ facteurs: { ...b.facteurs, ...modifs } })}
       />
 
-      <section className="carte">
-        <label className="note">
-          <span>Quelque chose à ajouter ? (facultatif)</span>
-          <textarea rows={2} value={b.note} onChange={(e) => changer({ note: e.target.value })} />
-        </label>
-      </section>
+      <textarea
+        className="ma-note"
+        rows={1}
+        aria-label="Une note, facultatif"
+        placeholder="Une note ? (facultatif)"
+        value={b.note}
+        onChange={(e) => changer({ note: e.target.value })}
+      />
 
       <div className="valider">
         {essaye && manquants.length > 0 && <p className="erreur">Il manque une réponse, plus haut.</p>}
@@ -262,18 +267,33 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
   );
 }
 
-/** Plusieurs réponses possibles, un appui par réponse. */
+/** Plusieurs réponses possibles, un appui par réponse. Une réponse choisie reste toujours visible. */
 function Choix<T extends string>(props: {
   choix: readonly T[];
+  courantes: ReadonlySet<string>;
   noms: Record<T, string>;
   valeur: readonly T[];
   onChange: (v: T[]) => void;
 }) {
-  return props.choix.map((c) => (
-    <Puce key={c} active={props.valeur.includes(c)} onClick={() => props.onChange(basculer(props.valeur, c))}>
+  const { choix, courantes, valeur } = props;
+  const [tout, setTout] = useState(false);
+  const puce = (c: T) => (
+    <Puce key={c} active={valeur.includes(c)} onClick={() => props.onChange(basculer(valeur, c))}>
       {props.noms[c]}
     </Puce>
-  ));
+  );
+  return (
+    <>
+      {choix.filter((c) => c !== 'rien' && (tout || courantes.has(c) || valeur.includes(c))).map(puce)}
+      {/* Avant « Rien », pour ne pas répondre « Rien » faute d'avoir vu la suite. */}
+      {!tout && (
+        <button type="button" className="puce plus" aria-expanded={false} onClick={() => setTout(true)}>
+          Plus…
+        </button>
+      )}
+      {choix.filter((c) => c === 'rien').map(puce)}
+    </>
+  );
 }
 
 function FacteursDeLaVeille(props: {
@@ -290,7 +310,6 @@ function FacteursDeLaVeille(props: {
   return (
     <details className="carte">
       <summary>Ma journée d'hier (facultatif)</summary>
-      <p className="discret intro">Tes réponses servent à comparer tes nuits, dans Mes stats.</p>
       <OuiNon titre={QUESTIONS_FACTEURS.cafe} valeur={ouiNon(f.dernierCafe)} onChange={(v) => onChange({ dernierCafe: heureSi(v, props.cafeHabituel) })}>
         <LigneHeure titre="Le dernier, à quelle heure ?" valeur={f.dernierCafe ?? ''} onChange={(h) => onChange({ dernierCafe: h })} erreur={erreurDe('dernierCafe')} />
       </OuiNon>
@@ -322,7 +341,7 @@ function FacteursDeLaVeille(props: {
         ))}
       <OuiNon
         titre={QUESTIONS_FACTEURS.inhabituel}
-        aide="Malade, en voyage, dans un autre lit… Elle ne comptera pas dans les comparaisons."
+        aide="Malade, en voyage… On ne la compare pas aux autres."
         valeur={f.inhabituel}
         onChange={(inhabituel) => onChange({ inhabituel })}
       />

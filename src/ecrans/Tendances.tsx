@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { activitesApresReveil, activitesAuLit, compter, ecranLeSoir, type Comptage } from '../domaine/activites';
 import { estDormie, regularite } from '../domaine/calculs';
+import { comparerFacteurs } from '../domaine/comparaison';
 import { SOMMEIL_MINIMUM } from '../domaine/habitudes';
 import { enHeure } from '../domaine/temps';
 import {
@@ -15,8 +16,8 @@ import {
 import { ACTIVITES_DU_MATIN, type DateLocale, type Nuit } from '../domaine/types';
 import { effacerExemple, ouvrirExemple } from '../donnees/exemple';
 import type { Contenu } from '../donnees/sauvegarde';
-import { Puce } from './champs';
-import { Comparaisons } from './Comparaisons';
+import { Puce, Rangee } from './champs';
+import { Comparaisons, ComparaisonsEnChiffres } from './Comparaisons';
 import { Loir } from './Loir';
 import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_ETATS, dateCourte, duree, heure, jourCourt, jourEtDate, nuitsNotees, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
@@ -66,6 +67,10 @@ export function Tendances(props: Props) {
   };
 
   const jours = useMemo(() => joursDeTendance(nuits, reglages.cibles, jour, periode), [nuits, reglages.cibles, jour, periode]);
+  const comparees = {
+    comparaisons: useMemo(() => comparerFacteurs(nuits, reglages.facteursPersonnalises), [nuits, reglages.facteursPersonnalises]),
+    personnalises: reglages.facteursPersonnalises,
+  };
   const index = jours.findIndex((j) => j.date === dateChoisie);
   const milieu = Math.floor(periode / 2);
   const vue: Vue = {
@@ -107,22 +112,31 @@ export function Tendances(props: Props) {
         </section>
       ) : (
         <>
-          <p className="discret astuce">Touche une barre pour voir une nuit. Touche-la encore pour revenir à la moyenne.</p>
           <Sommeil {...vue} />
           <Horaires {...vue} nuits={nuits} jour={jour} />
-          <Retards {...vue} />
-          <Soirees nuits={notees} />
-          <Etats nuits={notees} />
-          <Matins nuits={notees} />
-          <SemaineEtWeekend jours={jours} />
-          <Efficacite {...vue} />
-          <Chiffres jours={jours} />
         </>
       )}
-      {nuits.length > 0 && <Comparaisons nuits={nuits} personnalises={reglages.facteursPersonnalises} />}
+      {nuits.length > 0 && <Comparaisons {...comparees} />}
+      {notees.length > 0 && (
+        <details className="carte">
+          <summary>Plus de détails</summary>
+          <div className="liste">
+            <Retards {...vue} />
+            <Soirees nuits={notees} />
+            <Etats nuits={notees} />
+            <Matins nuits={notees} />
+            <SemaineEtWeekend jours={jours} />
+            <Efficacite {...vue} />
+            <Rangee titre="Tes habitudes, en chiffres">
+              <ComparaisonsEnChiffres {...comparees} />
+            </Rangee>
+            <Chiffres jours={jours} />
+          </div>
+        </details>
+      )}
       {!dansExemple && (
         <button type="button" className="large" onClick={() => void voirExemple()}>
-          Voir un exemple avec des nuits inventées
+          Voir un exemple
         </button>
       )}
     </>
@@ -152,8 +166,8 @@ const Cle = ({ classe, children }: { classe: string; children: ReactNode }) => (
   </span>
 );
 
-const CleMoyenne = ({ visible }: { visible: boolean }) =>
-  visible ? <Cle classe="trait">moyenne sur 7 jours</Cle> : <span>moyenne sur 7 jours : à partir de 4 nuits</span>;
+/** Absente avant 4 nuits : la ligne n'est pas encore tracée. */
+const CleMoyenne = ({ visible }: { visible: boolean }) => visible && <Cle classe="trait">moyenne 7 jours</Cle>;
 
 const sansNuit = (j: JourDeTendance) => `${jourEtDate(j.date)} : pas de nuit notée`;
 
@@ -198,10 +212,10 @@ function Sommeil({ jours, choisi, cadre }: Vue) {
         )}
       </Graphique>
       <Legende>
-        <Cle classe="neutre">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.sommeilMoyen !== null)} />
         <Cle classe="pointille">minimum conseillé</Cle>
       </Legende>
+      <p className="discret">Touche une barre pour voir une nuit.</p>
     </section>
   );
 }
@@ -258,21 +272,16 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
           </>
         )}
       </Graphique>
-      <Legende>
-        <Cle classe="neutre">de la lumière éteinte au lever</Cle>
-        {jours.some((j) => j.coucherCible !== null) && <Cle classe="pointille">coucher conseillé</Cle>}
-      </Legende>
-      <div>
-        <h3>Est-ce régulier ? (7 derniers jours)</h3>
-        {reguliers ? (
-          <p className="discret">
-            Ton heure de coucher bouge d'environ <b>{duree(reguliers.coucher)}</b> autour de ta moyenne, et ton heure de lever
-            d'environ <b>{duree(reguliers.lever)}</b>. Plus c'est petit, plus c'est régulier.
-          </p>
-        ) : (
-          <p className="discret">Il faut au moins 4 nuits notées sur les 7 derniers jours pour le savoir.</p>
-        )}
-      </div>
+      {jours.some((j) => j.coucherCible !== null) && (
+        <Legende>
+          <Cle classe="pointille">coucher conseillé</Cle>
+        </Legende>
+      )}
+      {reguliers && (
+        <p>
+          Sur 7 jours, ton coucher bouge d'environ <b>{duree(reguliers.coucher)}</b>, ton lever de <b>{duree(reguliers.lever)}</b>.
+        </p>
+      )}
     </section>
   );
 }
@@ -291,8 +300,7 @@ function Retards({ jours, choisi, cadre }: Vue) {
   const pas = max - min <= 90 ? 30 : max - min <= 240 ? 60 : 120;
   if (jours.every((j) => j.endormissement === null)) return null;
   return (
-    <section className="carte">
-      <h2>Ce qui retarde ton sommeil</h2>
+    <Rangee titre="Ce qui retarde ton sommeil">
       <Legende>
         <Cle classe="occupe">tu faisais autre chose</Cle>
         <Cle classe="endormissement">le sommeil ne venait pas</Cle>
@@ -328,8 +336,8 @@ function Retards({ jours, choisi, cadre }: Vue) {
           </div>
         );
       })}
-      <p className="discret">Les barres sont en minutes. Chaque retard a son graphique, car la solution n'est pas la même.</p>
-    </section>
+      <p className="discret">Les barres sont en minutes.</p>
+    </Rangee>
   );
 }
 
@@ -338,25 +346,33 @@ function enAvance(minutes: number): string {
   return m < 0 ? `${duree(-m)} en avance` : duree(m);
 }
 
+const REPONSES_VISIBLES = 5;
+
 /** Une barre par réponse donnée, de la plus fréquente à la plus rare. */
 function BarresDeReponses<T extends string>(props: {
   comptage: Comptage<T>;
   noms: Record<T, string>;
   couleur: (reponse: T) => string;
 }) {
-  const lignes = (Object.entries(props.comptage.parReponse) as [T, number][]).sort((a, b) => b[1] - a[1]);
+  const { comptage, noms, couleur } = props;
+  const lignes = (Object.entries(comptage.parReponse) as [T, number][]).sort((a, b) => b[1] - a[1]);
   return (
-    <ul className="barres">
-      {lignes.map(([reponse, nombre]) => (
-        <li key={reponse}>
-          <span>{props.noms[reponse]}</span>
-          <span className="piste">
-            <i className={props.couleur(reponse)} style={{ width: `${(nombre / lignes[0]![1]) * 100}%` }} />
-          </span>
-          <b>{nombre}</b>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="barres">
+        {lignes.slice(0, REPONSES_VISIBLES).map(([reponse, nombre]) => (
+          <li key={reponse}>
+            <span>{noms[reponse]}</span>
+            <span className="piste">
+              <i className={couleur(reponse)} style={{ width: `${(nombre / lignes[0]![1]) * 100}%` }} />
+            </span>
+            <b>{nombre}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="discret">
+        {lignes.length > REPONSES_VISIBLES ? `Les ${REPONSES_VISIBLES} plus fréquentes, sur` : 'Sur'} {nuitsNotees(comptage.nombreNuits)}.
+      </p>
+    </>
   );
 }
 
@@ -367,7 +383,7 @@ function partDeOui(reponses: readonly (boolean | null)[]): { oui: number; total:
   return { oui: reponses.filter((r) => r === true).length, total: reponses.filter((r) => r !== null).length };
 }
 
-// Ces trois cartes sont absentes tant que leur question n'a reçu aucune réponse : elles sont facultatives.
+// Ces trois sujets sont absents tant que leur question n'a reçu aucune réponse : elles sont facultatives.
 
 function Soirees({ nuits }: { nuits: Nuit[] }) {
   const avant = compter(nuits.map((n) => n.avantLit));
@@ -375,28 +391,24 @@ function Soirees({ nuits }: { nuits: Nuit[] }) {
   const ecran = partDeOui(nuits.map(ecranLeSoir));
   if (avant.nombreNuits === 0) return null;
   return (
-    <section className="carte">
-      <h2>Ce que tu fais avant de dormir</h2>
+    <Rangee titre="Ce que tu fais le soir">
       {ecran.total > 0 && (
         <p>
-          Un écran avant le lit ou au lit : <b>{ecran.oui}</b> fois sur {nuitsNotees(ecran.total)}.
+          Un écran le soir : <b>{ecran.oui}</b> fois sur {nuitsNotees(ecran.total)}.
         </p>
       )}
       <div>
-        <h3>Dans l'heure avant d'aller au lit</h3>
+        <h3>L'heure avant le lit</h3>
         <BarresDeReponses comptage={avant} noms={NOMS_AVANT_LIT} couleur={activite} />
-        <p className="discret">Sur {nuitsNotees(avant.nombreNuits)}. Une soirée peut avoir plusieurs réponses.</p>
       </div>
       {auLit.nombreNuits > 0 && (
         <div>
-          <h3>Au lit, avant d'éteindre la lumière</h3>
+          <h3>Au lit, avant d'éteindre</h3>
           <BarresDeReponses comptage={auLit} noms={NOMS_AU_LIT} couleur={activite} />
-          <p className="discret">
-            Sur {nuitsNotees(auLit.nombreNuits)}. « {NOMS_AU_LIT.rien} » compte aussi les soirs où tu as éteint tout de suite.
-          </p>
+          <p className="discret">« {NOMS_AU_LIT.rien} » compte aussi les soirs où tu as éteint tout de suite.</p>
         </div>
       )}
-    </section>
+    </Rangee>
   );
 }
 
@@ -405,21 +417,19 @@ function Etats({ nuits }: { nuits: Nuit[] }) {
   const plusTard = partDeOui(nuits.map((n) => (estDormie(n) ? n.plusTard : null)));
   if (etats.nombreNuits === 0 && plusTard.total === 0) return null;
   return (
-    <section className="carte">
-      <h2>Au moment de dormir</h2>
+    <Rangee titre="Au moment de dormir">
       {etats.nombreNuits > 0 && (
         <div>
-          <h3>Comment tu étais</h3>
           <BarresDeReponses comptage={etats} noms={NOMS_ETATS} couleur={(e) => (e === 'sommeil' ? 'neutre' : 'endormissement')} />
-          <p className="discret">Sur {nuitsNotees(etats.nombreNuits)}. En bleu, ce qui peut empêcher de s'endormir.</p>
+          <p className="discret">En bleu, ce qui peut empêcher de s'endormir.</p>
         </div>
       )}
       {plusTard.total > 0 && (
         <p>
-          Lumière éteinte plus tard que tu voulais : <b>{plusTard.oui}</b> fois sur {nuitsNotees(plusTard.total)}.
+          Lumière éteinte plus tard que voulu : <b>{plusTard.oui}</b> fois sur {nuitsNotees(plusTard.total)}.
         </p>
       )}
-    </section>
+    </Rangee>
   );
 }
 
@@ -429,11 +439,9 @@ function Matins({ nuits }: { nuits: Nuit[] }) {
   const matins = compter(nuits.filter(estDormie).map(activitesApresReveil));
   if (matins.nombreNuits === 0) return null;
   return (
-    <section className="carte">
-      <h2>Au lit après ton réveil</h2>
+    <Rangee titre="Au lit après ton réveil">
       <BarresDeReponses comptage={matins} noms={NOMS_APRES_REVEIL} couleur={(r) => (DU_MATIN.includes(r) ? 'occupe' : 'neutre')} />
-      <p className="discret">Sur {nuitsNotees(matins.nombreNuits)}. Un matin peut avoir plusieurs réponses.</p>
-    </section>
+    </Rangee>
   );
 }
 
@@ -449,8 +457,7 @@ function SemaineEtWeekend({ jours }: { jours: JourDeTendance[] }) {
     </tr>
   );
   return (
-    <section className="carte">
-      <h2>Semaine et week-end</h2>
+    <Rangee titre="Semaine et week-end">
       <table>
         <thead>
           <tr>
@@ -471,8 +478,8 @@ function SemaineEtWeekend({ jours }: { jours: JourDeTendance[] }) {
           </tr>
         </tbody>
       </table>
-      <p className="discret">Ce sont des moyennes. Week-end : les nuits où tu te réveilles un samedi ou un dimanche.</p>
-    </section>
+      <p className="discret">En moyenne. Week-end : réveil un samedi ou un dimanche.</p>
+    </Rangee>
   );
 }
 
@@ -481,8 +488,7 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
   if (valeur === null) return null;
   const bas = Math.min(60, Math.floor(Math.min(...jours.map((j) => j.efficacite ?? 100)) / 20) * 20);
   return (
-    <section className="carte">
-      <h2>Temps au lit passé à dormir</h2>
+    <Rangee titre="Temps au lit passé à dormir">
       {choisi ? (
         <Lecture
           valeur={choisi.efficacite === null ? '—' : pourcent(choisi.efficacite)}
@@ -518,16 +524,15 @@ function Efficacite({ jours, choisi, cadre }: Vue) {
         <Cle classe="neutre rond">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.efficaciteMoyenne !== null)} />
       </Legende>
-      <p className="discret">Exemple : 90 %, c'est 9 heures de sommeil pour 10 heures au lit.</p>
-    </section>
+      <p className="discret">Exemple : 90 %, c'est 9 heures de sommeil pour 10 heures au lit.</p>
+    </Rangee>
   );
 }
 
 function Chiffres({ jours }: { jours: JourDeTendance[] }) {
   const ou = (v: number | null, texte: (v: number) => string) => (v === null ? '—' : texte(v));
   return (
-    <details className="carte">
-      <summary>Voir tous les chiffres</summary>
+    <Rangee titre="Toutes tes nuits">
       <div className="defile" tabIndex={0} role="group" aria-label="Tableau des nuits">
         <table>
           <thead>
@@ -558,6 +563,6 @@ function Chiffres({ jours }: { jours: JourDeTendance[] }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </Rangee>
   );
 }

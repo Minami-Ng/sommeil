@@ -17,6 +17,8 @@ export function Groupe(props: {
   id?: string;
   /** Précision courte sous la question. */
   aide?: string;
+  /** Disposition des réponses. */
+  classe?: string;
   erreur?: string | undefined;
   children: ReactNode;
 }) {
@@ -25,7 +27,7 @@ export function Groupe(props: {
     <div className="groupe" id={props.id} role="group" aria-labelledby={idTitre}>
       <h3 id={idTitre}>{props.titre}</h3>
       {props.aide && <p className="aide">{props.aide}</p>}
-      <div className="puces">{props.children}</div>
+      <div className={props.classe ?? 'puces'}>{props.children}</div>
       {props.erreur && <p className="erreur">{props.erreur}</p>}
     </div>
   );
@@ -147,7 +149,7 @@ export function ChoixNombre(props: {
   );
 }
 
-/** Non / Oui, avec un détail facultatif si oui. Un second appui retire la réponse. */
+/** Non / Oui sur une ligne, avec un détail facultatif si oui. Un second appui retire la réponse. */
 export function OuiNon(props: {
   titre: string;
   aide?: string;
@@ -156,15 +158,34 @@ export function OuiNon(props: {
   children?: ReactNode;
 }) {
   const { valeur, onChange } = props;
+  const idTitre = useId();
   return (
-    <Groupe titre={props.titre} {...(props.aide && { aide: props.aide })}>
-      <Puce active={valeur === false} onClick={() => onChange(valeur === false ? null : false)}>
-        Non
-      </Puce>
-      <Puce active={valeur === true} onClick={() => onChange(valeur === true ? null : true)}>
-        Oui
-      </Puce>
+    <div className="groupe oui-non" role="group" aria-labelledby={idTitre}>
+      <div className="ligne">
+        <div>
+          <h3 id={idTitre}>{props.titre}</h3>
+          {props.aide && <small>{props.aide}</small>}
+        </div>
+        <div className="cote-a-cote">
+          <Puce active={valeur === false} onClick={() => onChange(valeur === false ? null : false)}>
+            Non
+          </Puce>
+          <Puce active={valeur === true} onClick={() => onChange(valeur === true ? null : true)}>
+            Oui
+          </Puce>
+        </div>
+      </div>
       {valeur === true && props.children}
-    </Groupe>
+    </div>
+  );
+}
+
+/** Une ligne à déplier, dans une carte `liste`. */
+export function Rangee({ titre, children }: { titre: string; children: ReactNode }) {
+  return (
+    <details>
+      <summary>{titre}</summary>
+      <div className="contenu">{children}</div>
+    </details>
   );
 }

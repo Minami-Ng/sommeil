@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { CONSEILS, type Conseil } from '../domaine/conseils';
 import { FACTEURS_MAX, nommerFacteur } from '../domaine/facteurs';
 import { SOMMEIL_MINIMUM, sommeilPrevu } from '../domaine/habitudes';
@@ -10,7 +10,7 @@ import { oublierTousLesBrouillons } from '../donnees/brouillons';
 import { ecrireCSV } from '../donnees/csv';
 import { remettreFichier } from '../donnees/fichier';
 import { ecrireSauvegarde, lireSauvegarde, type Contenu } from '../donnees/sauvegarde';
-import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce } from './champs';
+import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce, Rangee } from './champs';
 import { dateLongue, duree, heure, nuitsNotees } from './format';
 
 interface Props extends Contenu {
@@ -77,15 +77,6 @@ export function Reglages({ nuits, reglages, aujourdhui, jour, plan }: Props) {
 }
 
 const FINS_DES_ECRANS = [45, 60, 90, 120];
-
-function Rangee({ titre, children }: { titre: string; children: ReactNode }) {
-  return (
-    <details>
-      <summary>{titre}</summary>
-      <div className="contenu">{children}</div>
-    </details>
-  );
-}
 
 /** Montre tout de suite ce que donne l'heure choisie : l'app ne laisse pas viser trop court sans le dire. */
 function Prevision({ nuits, coucher, jour }: { nuits: Contenu['nuits']; coucher: Heure; jour: DateLocale }) {

@@ -41,6 +41,8 @@ h1, h2, h3, caption, button, .bouton, .grand { font-family: var(--rond); }
 h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin: 0; text-wrap: balance; }
 h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin: 0; }
 h3 { font-size: 1rem; font-weight: 600; margin: 0 0 8px; }
+h3.serre { margin: 0; }
+.lien.serre { margin-block: -8px; }
 p { margin: 0; }
 main > h1 { margin: 8px 0 14px; }
 
@@ -49,7 +51,6 @@ main > h1 { margin: 8px 0 14px; }
 .attention { color: var(--accent); }
 .groupe .erreur, .ligne + .erreur { font-size: 0.9rem; margin-top: 6px; }
 .aide { color: var(--discret); font-size: 0.85rem; line-height: 1.35; margin: -4px 0 10px; }
-.intro { margin-top: 14px; }
 p:empty { display: none; }
 
 .carte {
@@ -81,11 +82,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 .danger { background: transparent; border-color: var(--erreur); color: var(--erreur); }
 .lien { background: none; border: 0; color: var(--discret); text-decoration: underline; }
 
-.puces { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Une échelle de cinq réponses, sur une ligne dès 375 px. */
+.echelle { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
+.echelle .puce { min-width: 0; padding: 4px 0; font-size: 0.9rem; line-height: 1.15; word-spacing: 100vw; }
 .puce { min-width: 48px; padding: 10px 12px; }
 .puce[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 600; }
 .puce.large { width: 100%; margin-top: 12px; }
 .puces .ligne, .puces > div { width: 100%; }
+.puce.plus { background: none; color: var(--discret); }
+.oui-non { display: grid; gap: 10px; }
+.oui-non h3 { margin: 0; line-height: 1.3; }
+.oui-non .cote-a-cote { flex: none; gap: 6px; }
 
 .ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ligne small { display: block; color: var(--discret); font-size: 0.82rem; line-height: 1.3; }
@@ -103,7 +111,9 @@ input, textarea {
 input[type='time'], input[type='number'] { flex: none; width: 118px; text-align: center; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
 input[type='time']::-webkit-date-and-time-value { text-align: center; }
 textarea { width: 100%; resize: vertical; }
+.ma-note { display: block; margin-top: 12px; min-height: 56px; padding: 15px 16px; background: var(--carte); border-radius: 20px; }
 .note { display: grid; gap: 6px; }
+::placeholder { color: var(--discret); opacity: 1; }
 
 .bouton { position: relative; display: block; }
 .bouton input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -123,6 +133,7 @@ details.carte[open] > summary { margin-bottom: 0; }
 details.carte > .groupe { margin-top: 16px; }
 
 /* Réglages rares : une ligne par sujet, dans une seule carte. */
+.carte > .liste { margin-top: 8px; }
 section.carte.liste { gap: 0; padding-block: 4px; }
 .liste > details + details { border-top: 1px solid var(--grille); }
 .liste summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
@@ -154,6 +165,8 @@ section.carte.liste { gap: 0; padding-block: 4px; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; }
 dt { color: var(--discret); }
 dd { margin: 0; }
+.note-libre { white-space: pre-wrap; overflow-wrap: anywhere; }
+dl:empty { display: none; }
 
 .confirmation { display: grid; gap: 10px; border: 1px solid var(--bord); border-radius: 16px; padding: 12px; }
 div.carte { display: grid; gap: 10px; }
@@ -207,7 +220,6 @@ body:has(.nuit) { background: #000; }
 /* Tendances */
 .periodes { margin-top: 0; }
 .periodes .puce { flex: 1; }
-.astuce { margin: 10px 2px; }
 button.large { width: 100%; margin-top: 12px; }
 .bandeau {
   position: sticky;
@@ -249,6 +261,7 @@ button.large { width: 100%; margin-top: 12px; }
 .entete h3 { margin: 0; }
 .entete b { white-space: nowrap; }
 
+.barres + .discret { margin-top: 8px; }
 .barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 /* Le nom au-dessus de sa barre : une phrase entière y tient. */
 .barres li { display: grid; grid-template-columns: 1fr 2em; align-items: center; gap: 2px 10px; }

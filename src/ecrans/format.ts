@@ -22,14 +22,14 @@ export const NOMS_AVANT_LIT: Record<AvantLit, string> = {
   douche: 'Douche, bain',
   travail: 'Travail, cours',
   autre: 'Autre chose',
-  rien: 'Rien de spécial',
+  rien: 'Rien',
 };
 
 export const NOMS_AU_LIT: Record<AuLit, string> = {
   ...ACTIVITES_COMMUNES,
   ecoute: 'Musique, podcast',
   autre: 'Autre chose',
-  rien: 'Rien de spécial',
+  rien: 'Rien',
 };
 
 export const NOMS_ETATS: Record<Etat, string> = {
@@ -76,11 +76,11 @@ export const NOMS_FACTEURS: Record<FacteurFixe, string> = {
 
 /** Ma journée d'hier, en questions. */
 export const QUESTIONS_FACTEURS = {
-  cafe: 'As-tu bu du café ?',
-  alcool: "As-tu bu de l'alcool ?",
-  sport: 'As-tu fait du sport ?',
-  sieste: 'Combien de minutes de sieste ? (0 = aucune)',
-  inhabituel: "Une nuit pas comme d'habitude ?",
+  cafe: 'Du café ?',
+  alcool: "De l'alcool ?",
+  sport: 'Du sport ?',
+  sieste: 'Combien de minutes de sieste ?',
+  inhabituel: "Nuit pas comme d'habitude ?",
 } as const;
 
 // Espaces insécables : « 7 h 05 » ne doit jamais être coupé en fin de ligne.

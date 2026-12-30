@@ -121,6 +121,16 @@ function Reponses<T extends string>({ titre, choix, noms }: { titre: string; cho
   );
 }
 
+function Note({ texte }: { texte: string }) {
+  if (texte.trim() === '') return null;
+  return (
+    <>
+      <dt>Ta note</dt>
+      <dd className="note-libre">{texte.trim()}</dd>
+    </>
+  );
+}
+
 function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void }) {
   const [confirmer, setConfirmer] = useState(false);
   const taux = efficacite(nuit);
@@ -156,6 +166,7 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
             {/* Nuits notées avant les questions actuelles. */}
             <Reponses titre="Retard le soir" choix={nuit.causes} noms={NOMS_CAUSES} />
             <Reponses titre="Retard le matin" choix={nuit.raisonsLever} noms={{ ...NOMS_APRES_REVEIL, rien: 'Rien' }} />
+            <Note texte={nuit.note} />
           </dl>
           {taux !== null && (
             <p className="discret">
@@ -167,6 +178,9 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
         <>
           <p className="discret">Nuit enregistrée</p>
           <p className="grand">Nuit sans sommeil</p>
+          <dl>
+            <Note texte={nuit.note} />
+          </dl>
         </>
       )}
       <button type="button" onClick={corriger}>
