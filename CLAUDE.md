@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin. **Simplification terminée** sur la branche `simplifier-ecrans`, pas encore en ligne : à fusionner dans `main` avec l'accord de l'utilisateur. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
