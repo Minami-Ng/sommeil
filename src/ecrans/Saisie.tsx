@@ -3,6 +3,7 @@ import { efficacite, estDormie, tempsAuLit, tempsDeSommeil } from '../domaine/ca
 import { ajouterJours, dateValide } from '../domaine/temps';
 import type { DateLocale, Nuit } from '../domaine/types';
 import { base } from '../donnees/base';
+import { lireBrouillon } from '../donnees/brouillons';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { FormulaireNuit } from './FormulaireNuit';
 import { Loir } from './Loir';
@@ -18,7 +19,8 @@ interface Props extends Contenu {
 export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Props) {
   // `null` = la nuit dernière. Ainsi l'écran suit la date du jour.
   const [dateChoisie, setDateChoisie] = useState<DateLocale | null>(null);
-  const [correction, setCorrection] = useState(false);
+  // Une modification laissée en plan se retrouve telle quelle.
+  const [correction, setCorrection] = useState(() => lireBrouillon(jour) !== null);
   const date = dateChoisie ?? jour;
   const nuit = nuits.find((n) => n.dateReveil === date);
   const rappel = rappelSauvegarde(nuits[0]?.dateReveil ?? null, reglages.derniereSauvegarde, aujourdhui);
@@ -26,7 +28,7 @@ export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Pr
   const choisirDate = (d: DateLocale) => {
     if (!dateValide(d) || d > aujourdhui) return;
     setDateChoisie(d === jour ? null : d);
-    setCorrection(false);
+    setCorrection(lireBrouillon(d) !== null);
   };
 
   return (

@@ -64,7 +64,7 @@ describe('retards, chacun de son côté', () => {
     ];
     const jours = joursDeTendance([{ ...tardive, dateReveil: '2026-06-09' }, tardive], cibles, FIN, 7);
     expect(jours.slice(-2).map((j) => j.retardMiseAuLit)).toEqual([10, 40]);
-    expect(jours.slice(-2).map((j) => [j.coucherCible, j.leverCible])).toEqual([[-30, 450], [-60, 435]]);
+    expect(jours.slice(-2).map((j) => j.coucherCible)).toEqual([-30, -60]);
   });
 
   test('une cible après minuit reste après minuit', () => {

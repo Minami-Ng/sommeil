@@ -14,20 +14,20 @@ import {
   type Facteurs,
   type Heure,
   type Nuit,
-  type Objectif,
   type Reglages,
 } from '../domaine/types';
-import { CASES_MAX } from '../domaine/soir';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
+import { coucherDepuisAncienObjectif, type AncienObjectif } from './ancienBut';
 
 export const JOURS_ENTRE_SAUVEGARDES = 14;
 /**
  * Version 2 (étape 5) : objectif, plan, routine et signes.
  * Version 3 : raisons détaillées du soir, et raisons du lever.
- * Version 4 : questions neutres sur la soirée et le matin. Les fichiers plus anciens restent lisibles.
+ * Version 4 : questions neutres sur la soirée et le matin.
+ * Version 5 : un seul but, l'heure de coucher. Les fichiers plus anciens restent lisibles.
  */
-const VERSION = 4;
-const VERSIONS_LISIBLES: readonly unknown[] = [1, 2, 3, VERSION];
+const VERSION = 5;
+const VERSIONS_LISIBLES: readonly unknown[] = [1, 2, 3, 4, VERSION];
 
 export interface Contenu {
   nuits: Nuit[];
@@ -198,33 +198,36 @@ function lireReglagesBruts(x: unknown, version: number): Reglages | null {
   const communs = { facteursPersonnalises, derniereSauvegarde: x.derniereSauvegarde };
   if (version === 1) return { ...REGLAGES_PAR_DEFAUT, ...communs };
 
-  const { objectif, cibles, reponseLever, routine, casesDuSoir, casesFaites, signes } = x;
-  if (!nulOu(objectif, estObjectif) || !Array.isArray(cibles) || !cibles.every(estCible)) return null;
-  if (!nulOu(reponseLever, estReponse) || !nulOu(casesFaites, estSoiree)) return null;
-  if (!estObjet(routine) || !estNombre(routine.finActivites) || !estNombre(routine.preparation)) return null;
-  if (!estListeDeTextes(casesDuSoir) || casesDuSoir.length > CASES_MAX || !estObjet(signes)) return null;
+  const { cibles, signes } = x;
+  if (!Array.isArray(cibles) || !cibles.every(estCible) || !estObjet(signes)) return null;
   const { respiration, somnolenceVolant } = signes;
   if (!nulOu(respiration, estBooleen) || !nulOu(somnolenceVolant, estBooleen)) return null;
+  const but = version < 5 ? lireAncienBut(x, cibles) : lireBut(x);
+  if (!but) return null;
   return {
     ...communs,
-    objectif: objectif && { dureeVisee: objectif.dureeVisee, leverSouhaite: objectif.leverSouhaite },
+    ...but,
     cibles: cibles.map(({ depuis, coucher, lever }) => ({ depuis, coucher, lever })),
-    reponseLever: reponseLever && { jour: reponseLever.jour, accepte: reponseLever.accepte },
-    routine: { finActivites: routine.finActivites, preparation: routine.preparation },
-    casesDuSoir,
-    casesFaites: casesFaites && { jour: casesFaites.jour, cases: casesFaites.cases },
     signes: { respiration, somnolenceVolant },
   };
 }
 
+type But = Pick<Reglages, 'coucherSouhaite' | 'finDesEcrans'>;
+
+function lireBut({ coucherSouhaite, finDesEcrans }: Record<string, unknown>): But | null {
+  if (!nulOu(coucherSouhaite, estHeure) || !estNombre(finDesEcrans)) return null;
+  return { coucherSouhaite, finDesEcrans };
+}
+
+/** Versions 2 à 4 : une heure de lever et une durée. Le reste de ces réglages n'existe plus. */
+function lireAncienBut({ objectif, routine }: Record<string, unknown>, cibles: Cible[]): But | null {
+  if (!nulOu(objectif, estAncienObjectif) || !estObjet(routine) || !estNombre(routine.finActivites)) return null;
+  return { coucherSouhaite: coucherDepuisAncienObjectif(objectif, cibles), finDesEcrans: routine.finActivites };
+}
+
 const estDate = (x: unknown): x is DateLocale => estTexte(x) && dateValide(x);
 const estHeure = (x: unknown): x is Heure => estTexte(x) && heureValide(x);
-const estListeDeTextes = (x: unknown): x is string[] => Array.isArray(x) && x.every(estTexte);
-const estObjectif = (x: unknown): x is Objectif =>
+const estAncienObjectif = (x: unknown): x is AncienObjectif =>
   estObjet(x) && estNombre(x.dureeVisee) && x.dureeVisee > 0 && estHeure(x.leverSouhaite);
 const estCible = (x: unknown): x is Cible =>
   estObjet(x) && estDate(x.depuis) && estHeure(x.coucher) && estHeure(x.lever);
-const estReponse = (x: unknown): x is { jour: DateLocale; accepte: boolean } =>
-  estObjet(x) && estDate(x.jour) && estBooleen(x.accepte);
-const estSoiree = (x: unknown): x is { jour: DateLocale; cases: string[] } =>
-  estObjet(x) && estDate(x.jour) && estListeDeTextes(x.cases);

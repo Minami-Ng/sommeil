@@ -32,7 +32,6 @@ export interface JourDeTendance {
   lever: number | null;
   /** Cible valable cette nuit-là, pas celle d'aujourd'hui. */
   coucherCible: number | null;
-  leverCible: number | null;
   /** Mise au lit après le coucher cible. Négatif = en avance. */
   retardMiseAuLit: number | null;
   /** Temps au lit avant l'extinction des feux. */
@@ -82,7 +81,6 @@ export function joursDeTendance(
         coucherCible !== null && leverCible !== null && coucherCible >= leverCible
           ? coucherCible - MINUTES_PAR_JOUR
           : coucherCible,
-      leverCible,
       retardMiseAuLit: retard && cible ? retard.miseAuLit : null,
       avantExtinction: retard && retard.auLitAvantEssai,
       endormissement: retard && retard.endormissement,

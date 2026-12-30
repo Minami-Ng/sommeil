@@ -64,7 +64,7 @@ export function App() {
           <Saisie {...contenu} aujourdhui={aujourdhui} jour={jour} ouvrirReglages={() => aller('reglages')} />
         )}
         {contenu && onglet === 'tendances' && <Tendances {...contenu} jour={jour} />}
-        {contenu && onglet === 'reglages' && <Reglages {...contenu} aujourdhui={aujourdhui} />}
+        {contenu && plan && onglet === 'reglages' && <Reglages {...contenu} aujourdhui={aujourdhui} jour={jour} plan={plan} />}
       </main>
       <nav aria-label="Écrans">
         {ONGLETS.map(({ id, nom, dessin }) => (

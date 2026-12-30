@@ -3,7 +3,7 @@
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
-**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, puis activités du soir et du matin. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
+**Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin. **En cours : simplification**, sur la branche `simplifier-ecrans` (fait : blocages, Aujourd'hui, Réglages ; reste : Ma nuit, Mes stats). Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -41,20 +41,22 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `activites.ts` : ce qu'on fait avant le lit, au lit et au réveil, avec ou sans écran, et le comptage des réponses
 - `verification.ts` : saisies incohérentes (erreur) ou surprenantes (à vérifier)
 - `plan.ts` : règles du plan progressif
-- `soir.ts` : ce que montre Aujourd'hui (soirée en cours, cible, routine, action du soir)
+- `soir.ts` : ce que montre Aujourd'hui (soirée en cours, coucher conseillé, conseil du soir)
 - `conseils.ts` : TOUS les conseils, chacun avec ses sources
 - `consulter.ts` : quand suggérer un médecin
 - `tendances.ts` : une ligne par jour pour les graphiques, moyennes, semaine / week-end
 - `comparaison.ts` : nuits avec et sans chaque facteur, et part du hasard dans l'écart
 - `exemple.ts` : nuits inventées pour essayer Tendances
-- `habitudes.ts` : heures habituelles pour préremplir la saisie
+- `habitudes.ts` : heures habituelles pour préremplir la saisie, et sommeil prévu pour une heure de coucher
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
 - `facteurs.ts` : les 2 facteurs personnalisables
 - `fabrique.ts` : nuits fictives, pour les tests seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
-- `base.ts` : base Dexie `sommeil`, version 4 (tables `nuits` et `reglages`), avec ses migrations
+- `base.ts` : base Dexie `sommeil`, version 5 (tables `nuits` et `reglages`), avec ses migrations
 - `sauvegarde.ts` : export JSON, import vérifié, rappel des 14 jours
+- `brouillons.ts` : réponses en cours, gardées dans `localStorage` jusqu'à l'enregistrement
+- `ancienBut.ts` : conversion figée de l'ancien réglage (lever et durée) en heure de coucher
 - `csv.ts` : export CSV
 - `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
@@ -73,10 +75,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - Heures préremplies avec les valeurs habituelles. Nuit passée corrigeable, nuit sautée possible, jamais de message culpabilisant.
 
 ### 2. Aujourd'hui
-- Durée de la dernière nuit, lever cible, coucher conseillé, une seule action pour ce soir.
-- Routine : fin des activités (-60 min), préparation (-30 min), lit. Délais modifiables.
-- 3 cases maximum, personnalisables. Par défaut : jeu ou retouche arrêtés, lumières baissées, téléphone hors du lit.
-- Aide pour créer une alarme récurrente sur iPhone (pas de notification).
+- Durée de la dernière nuit, coucher conseillé, heure de fin des écrans, un conseil au plus.
+- Aide pour créer une alarme récurrente sur iPhone, dans Réglages (pas de notification).
 - « Je n'arrive pas à dormir » : écran très sombre, texte court, ni heure ni chronomètre, aucune saisie. Conseil : après un moment (environ 20 min, sans regarder l'heure), se lever, activité calme en lumière faible, revenir au lit quand la somnolence arrive.
 
 ### 3. Tendances (7, 30, 90 jours)
@@ -85,7 +85,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - Facteurs : comparaison seulement à partir de 10 nuits avec ET 10 nuits sans. Afficher le nombre de nuits et rappeler qu'un lien ne prouve pas une cause.
 
 ### 4. Objectif et réglages
-- Lever cible, durée visée (7 h 30 par défaut), délais de la routine.
+- Un seul but, « Je veux dormir à », et la fin des écrans (de 45 min à 2 h avant).
 - Export et import JSON (sauvegarde complète), export CSV, rappel de sauvegarde tous les 14 jours.
 
 ### Hors périmètre
@@ -103,6 +103,8 @@ Montre connectée, Apple Santé, notifications, enregistrement audio, IA, compte
 1. Endormissement moyen > 30 min sur 7 jours : ne pas avancer le coucher. Conseiller d'aller au lit seulement quand la somnolence arrive.
 2. Sinon, si au moins 4 nuits sur 7 sont à 30 min ou moins de la cible : avancer de 15 min à partir du coucher moyen réel.
 3. Sinon, garder la même cible.
+
+Le coucher conseillé s'arrête à l'heure choisie dans Réglages.
 
 Ne JAMAIS proposer de réduire le temps de sommeil.
 
@@ -129,24 +131,21 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 
 ### Prises
 - Hébergement sur GitHub Pages, code public.
-- Le lever cible part du lever réel, puis avance par petits pas, une fois que le coucher a suivi.
 - Le temps passé au lit avant d'essayer de dormir est affiché à part et compté du côté « occupé ».
 
 ### Validées avec le plan (étape 1)
 - A. **Coucher réel = heure où j'ai essayé de dormir**, pour le plan et la régularité. La mise au lit sert au retard et au temps au lit.
-- B. **La cible ne recule jamais** : nouvelle cible = la plus tôt entre la cible actuelle et (coucher moyen réel - 15 min). Une réévaluation par semaine au plus.
-- C. **Coucher d'abord, lever ensuite** : l'app propose d'avancer le lever de 15 min seulement si coucher moyen réel + endormissement moyen + réveils moyens + durée visée tient avant le nouveau lever, et si la règle 1 ne s'applique pas. L'utilisateur accepte ou refuse.
-- D. **Limite du coucher** : jamais plus tôt que lever souhaité - durée visée - endormissement moyen - réveils moyens, ni plus de 30 min avant ce qu'exige le lever cible actuel.
+- B. **La cible ne recule jamais d'elle-même** : nouvelle cible = la plus tôt entre la cible actuelle et (coucher moyen réel - 15 min). Une réévaluation par semaine au plus. Seul l'utilisateur peut la retarder, en choisissant une heure plus tardive.
+- C. (Lever proposé : retiré le 30 décembre 2026, voir « Simplification ».)
+- D. **Limite du coucher** : l'heure choisie, « Je veux dormir à ».
 - E. **Moins de 4 nuits saisies sur 7 jours** : aucune conclusion, cible inchangée.
 - F. **Causes** (question remplacée le 29 décembre 2026, voir « Activités du soir et du matin ») : « occupé » = comportement ; « pas sommeil » et « au lit sans dormir » = endormissement. Une nuit peut compter dans les deux, donc le total peut dépasser 100 %.
 - G. **Heures** : stockées en heure locale avec le fuseau du téléphone ; durées calculées en temps réel écoulé, pour rester justes aux changements d'heure.
 - H. **Nuit blanche** : bouton « Je n'ai pas dormi ». Compte 0 h dans la durée, exclue de la moyenne d'endormissement.
 - I. **Quand consulter** : deux cases facultatives dans Réglages (ronflements ou pauses respiratoires, somnolence au volant). Nuit difficile = endormissement ou réveils de plus de 30 min.
-- J. **Cases du soir** : remises à zéro chaque jour, sans historique.
+- J. (Cases du soir : retirées, voir « Simplification ».)
 
 ### Précisées pendant l'étape 2
-- **Réveils nocturnes** : ajoutés au temps nécessaire (C et D), sinon le lever proposé pouvait rogner la durée visée.
-- **Garantie sur le sommeil** : le lever proposé laisse toujours au moins la durée visée. Elle ne protège pas une durée réelle supérieure à la durée visée.
 - **Palier** : une cible est gardée 7 nuits. La règle 1 s'applique tout de suite, sans attendre la fin du palier.
 - **Arrondi** : les heures conseillées sont arrondies à 5 minutes, les moyennes ne le sont pas.
 - **Écart-type** : division par n - 1, comme pandas. Écart de retard : mesuré sur l'horloge.
@@ -175,14 +174,12 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **`npm audit`** : alertes modérées sur des outils de fabrication (glob, minimatch), absents de l'app livrée. Ne pas lancer `npm audit fix --force`.
 
 ### Précisées pendant l'étape 5
-- **Une journée va de 5 h à 5 h** (`jourDeVie`) : à 0 h 30, on est encore dans la soirée de la veille. Les cases du soir ne s'effacent donc pas à minuit.
+- **Une journée va de 5 h à 5 h** (`jourDeVie`) : à 0 h 30, on est encore dans la soirée de la veille. Le coucher conseillé ne change donc pas à minuit.
 - **Cible du soir recalculée** à partir de la cible de la nuit dernière, jamais à partir d'elle-même : corriger la dernière nuit corrige la cible, et recalculer deux fois ne change rien.
-- **Lever proposé** : accepté, il s'applique dès le lendemain et peut être annulé le jour même. Refusé, il n'est reproposé que 7 jours plus tard.
-- **Objectif repoussé par l'utilisateur** : le lever cible suit tout de suite, le coucher cible ne recule pas.
-- **Durée visée** : de 7 h à 9 h. Jamais moins de 7 h, le minimum recommandé aux adultes.
-- **Action du soir, dans l'ordre** : endormissement long (règle 1), lever irrégulier (écart-type de plus de 60 min), écran au lit (15 min ou plus en moyenne ; pas répondu = on suppose un écran), écran et lumière éteinte plus tard que voulu (2 nuits ou plus sur 7), sinon l'heure du coucher. Sans plan : le lever régulier.
+- **Sommeil trop court** : si l'heure choisie laisse moins de 7 h avec le réveil habituel, le dire et proposer une heure plus tôt.
+- **Action du soir, dans l'ordre** : endormissement long (règle 1), lever irrégulier (écart-type de plus de 60 min), écran au lit (15 min ou plus en moyenne ; pas répondu = on suppose un écran), écran et lumière éteinte plus tard que voulu (2 nuits ou plus sur 7), sinon l'heure du coucher.
 - **« avant 0 h 35 », jamais « vers »** : ne pas pousser à se coucher plus tard.
-- **Écran de nuit** : son bouton passe en premier du coucher conseillé au lever cible. L'écran se ferme tout seul une fois la nuit finie. L'heure affichée par l'iPhone en haut de l'écran ne peut pas être masquée par une app web.
+- **Écran de nuit** : son lien est visible seulement du coucher conseillé au lever habituel, en haut d'Aujourd'hui. L'écran se ferme tout seul une fois la nuit finie. L'heure affichée par l'iPhone en haut de l'écran ne peut pas être masquée par une app web.
 - **Difficultés durables** : 3 nuits difficiles ou plus dans au moins 10 des 13 dernières semaines, dont une il y a environ 3 mois.
 - **Ajouter un conseil** : ouvrir la page source et y lire la phrase qui le justifie. Ne rien écrire de plus que ce qu'elle dit.
 - **`changerReglages`** : passer une fonction quand la nouvelle valeur dépend de l'ancienne.
@@ -218,8 +215,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 
 ### Textes simples (après la V1)
 - **Les données ne changent pas** : mêmes champs, mêmes colonnes CSV, même format de sauvegarde. La qualité reste de 1 à 5, affichée de « Très mal » à « Très bien ».
-- **Cases du soir** : les trois noms de départ ont changé. `renommerCases` traduit les anciens à la lecture, donc aussi après la restauration d'une vieille sauvegarde. Les cases écrites par l'utilisateur ne sont pas touchées.
-- **Bienvenue** : trois phrases, vues seulement tant qu'aucune nuit n'est notée.
+- **Bienvenue** : deux phrases, seules à l'écran tant qu'aucune nuit n'est notée.
 - **Menu** : un dessin et un mot, jamais un dessin seul.
 - **Conseils** : reformulés sans rien ajouter à ce que dit la source.
 
@@ -240,6 +236,18 @@ Remplace les « raisons détaillées » (« Qu'est-ce qui a retardé ton sommeil
 - **Anciennes réponses** (`causes`, `raisonsLever`, `ecranDerniereHeure`) : gardées dans les nuits, visibles dans le récapitulatif et dans `ancienne_question_…` du CSV. Jamais converties : elles ne disent pas si c'était avant le lit ou au lit.
 - **Base et sauvegarde version 4** : « pas répondu » aux nouvelles questions pour les anciennes nuits. Les fichiers de version 1 à 3 se restaurent toujours.
 - **Noms courts** : deux ou trois choix par ligne sur 375 px, une question par écran au plus. Nuit complète : 12 appuis, heures non comprises.
+
+### Simplification (après la V1, en cours)
+Demande de l'utilisateur : moins de mots, moins de choix, aucune répétition.
+- **Règles** : une information une seule fois par écran ; un titre ou une question en 6 mots si possible ; une aide seulement si l'on peut se tromper ; l'essentiel visible, le reste replié.
+- **Longueurs mesurées à 375 px** (écrans de 812 px, mots) : Aujourd'hui de 1,5 à 1 écran, de 124 à 27 mots ; Réglages de 3,3 à 1 écran, de 294 à 83 mots. À faire : Ma nuit (3,5 écrans, viser 2,5) et Mes stats (8 écrans, viser 3).
+- **Un seul but** : l'heure de coucher, choisie par l'utilisateur à la place du lever et de la durée. L'app ne propose donc plus d'avancer le lever.
+- **`Cible.lever`** : lever habituel, qui dit seulement quand la nuit se termine. Ne plus l'afficher comme un conseil.
+- **Conversion** : lever souhaité - durée visée - 15 min, ou le dernier coucher conseillé s'il était plus tôt. Liste du soir et délai de préparation supprimés.
+- **Repère de Mes stats** : 7 h, le minimum conseillé, à la place de la durée visée.
+- **Conseil en plus** : affiché seulement s'il dit autre chose que les deux heures. Les autres sont dans « Pourquoi ? ».
+- **Réponses en cours** : gardées à chaque appui, une par nuit. Oubliées à l'enregistrement, à l'annulation, à la restauration et à la suppression. Si la forme de `Brouillon` change, augmenter la version dans `brouillons.ts`.
+- **Base et sauvegarde version 5** : les nuits ne changent pas. Les fichiers de version 1 à 4 se restaurent toujours.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

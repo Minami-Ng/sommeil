@@ -132,18 +132,12 @@ export interface NuitBlanche extends NuitCommune {
 
 export type Nuit = NuitDormie | NuitBlanche;
 
-export interface Objectif {
-  /** Durée de sommeil visée, en minutes (450 = 7 h 30). */
-  dureeVisee: number;
-  /** Heure de lever à atteindre à terme. */
-  leverSouhaite: Heure;
-}
-
 /** Une étape du plan. Chaque changement ajoute une ligne, on n'écrase jamais l'ancienne. */
 export interface Cible {
   /** Date de réveil de la première nuit concernée. */
   depuis: DateLocale;
   coucher: Heure;
+  /** Lever habituel à ce moment-là : il dit quand la nuit se termine, ce n'est pas un conseil. */
   lever: Heure;
 }
 
@@ -152,12 +146,6 @@ export interface FacteurPersonnalise {
   nom: string;
   /** Faux = retiré de la saisie. Ses anciennes réponses sont gardées. */
   actif: boolean;
-}
-
-/** Minutes avant le coucher conseillé. */
-export interface Routine {
-  finActivites: number;
-  preparation: number;
 }
 
 /** Signes à signaler à un médecin. `null` = pas répondu. */
@@ -170,31 +158,21 @@ export interface Signes {
 export interface Reglages {
   facteursPersonnalises: FacteurPersonnalise[];
   derniereSauvegarde: DateLocale | null;
-  /** `null` tant que l'heure de lever visée n'est pas choisie. */
-  objectif: Objectif | null;
+  /** « Je veux dormir à » : l'heure à atteindre petit à petit. `null` = pas encore choisie. */
+  coucherSouhaite: Heure | null;
   /** Historique du plan, une ligne par changement. */
   cibles: Cible[];
-  /** Dernière réponse à une proposition d'avancer le lever. */
-  reponseLever: { jour: DateLocale; accepte: boolean } | null;
-  routine: Routine;
-  /** 3 cases au maximum. */
-  casesDuSoir: string[];
-  /** Cases cochées ce soir-là. Aucun historique : la soirée suivante écrase la précédente. */
-  casesFaites: { jour: DateLocale; cases: string[] } | null;
+  /** Minutes entre la fin des écrans et le coucher conseillé. */
+  finDesEcrans: number;
   signes: Signes;
 }
-
-export const DUREE_VISEE_PAR_DEFAUT = 450;
 
 export const REGLAGES_PAR_DEFAUT: Reglages = {
   facteursPersonnalises: [],
   derniereSauvegarde: null,
-  objectif: null,
+  coucherSouhaite: null,
   cibles: [],
-  reponseLever: null,
-  routine: { finActivites: 60, preparation: 30 },
-  casesDuSoir: ['Éteindre les jeux et les écrans', 'Baisser les lumières', 'Poser le téléphone loin du lit'],
-  casesFaites: null,
+  finDesEcrans: 60,
   signes: { respiration: null, somnolenceVolant: null },
 };
 

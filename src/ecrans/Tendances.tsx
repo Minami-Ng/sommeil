@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { activitesApresReveil, activitesAuLit, compter, ecranLeSoir, type Comptage } from '../domaine/activites';
 import { estDormie, regularite } from '../domaine/calculs';
+import { SOMMEIL_MINIMUM } from '../domaine/habitudes';
 import { enHeure } from '../domaine/temps';
 import {
   PERIODES,
@@ -107,7 +108,7 @@ export function Tendances(props: Props) {
       ) : (
         <>
           <p className="discret astuce">Touche une barre pour voir une nuit. Touche-la encore pour revenir à la moyenne.</p>
-          <Sommeil {...vue} visee={reglages.objectif?.dureeVisee ?? null} />
+          <Sommeil {...vue} />
           <Horaires {...vue} nuits={nuits} jour={jour} />
           <Retards {...vue} />
           <Soirees nuits={notees} />
@@ -164,9 +165,9 @@ function toutesLes(pas: number, min: number, max: number, texte: (v: number) => 
 
 // --- Les cartes ---
 
-function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }) {
+function Sommeil({ jours, choisi, cadre }: Vue) {
   const { valeur, nuits } = resumer(jours, 'sommeil');
-  const max = Math.max(540, visee ?? 0, ...jours.map((j) => j.sommeil ?? 0));
+  const max = Math.max(540, ...jours.map((j) => j.sommeil ?? 0));
   return (
     <section className="carte">
       <h2>Combien de temps tu dors</h2>
@@ -191,7 +192,7 @@ function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }
                   <Barre key={j.date} e={e} i={i} de={0} a={j.sommeil} classe="neutre" choisie={j === choisi} />
                 ),
             )}
-            {visee !== null && <line className="repere" x1={e.gauche} x2={e.droite} y1={e.y(visee)} y2={e.y(visee)} />}
+            <line className="repere" x1={e.gauche} x2={e.droite} y1={e.y(SOMMEIL_MINIMUM)} y2={e.y(SOMMEIL_MINIMUM)} />
             <Ligne e={e} valeurs={jours.map((j) => j.sommeilMoyen)} classe="moyenne" />
           </>
         )}
@@ -199,7 +200,7 @@ function Sommeil({ jours, choisi, cadre, visee }: Vue & { visee: number | null }
       <Legende>
         <Cle classe="neutre">une nuit</Cle>
         <CleMoyenne visible={jours.some((j) => j.sommeilMoyen !== null)} />
-        {visee !== null && <Cle classe="pointille">ton but : {duree(visee)}</Cle>}
+        <Cle classe="pointille">minimum conseillé</Cle>
       </Legende>
     </section>
   );
@@ -209,7 +210,7 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
   const coucher = resumer(jours, 'coucher');
   const lever = resumer(jours, 'lever');
   const reguliers = regularite(nuits, jour);
-  const positions = jours.flatMap((j) => [j.coucher, j.lever, j.coucherCible, j.leverCible]).filter((p) => p !== null);
+  const positions = jours.flatMap((j) => [j.coucher, j.lever, j.coucherCible]).filter((p) => p !== null);
   const [min, max] = [Math.min(...positions) - 20, Math.max(...positions) + 20];
   if (coucher.valeur === null || lever.valeur === null) return null;
   return (
@@ -223,7 +224,7 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
               ? sansNuit(choisi)
               : choisi.coucherCible === null
                 ? jourEtDate(choisi.date)
-                : `${jourEtDate(choisi.date)} · conseillé ${position(choisi.coucherCible)} → ${position(choisi.leverCible!)}`
+                : `${jourEtDate(choisi.date)} · coucher conseillé ${position(choisi.coucherCible)}`
           }
         />
       ) : (
@@ -254,13 +255,12 @@ function Horaires({ jours, choisi, cadre, nuits, jour }: Vue & { nuits: Nuit[]; 
               );
             })}
             <Escalier e={e} valeurs={jours.map((j) => j.coucherCible)} />
-            <Escalier e={e} valeurs={jours.map((j) => j.leverCible)} />
           </>
         )}
       </Graphique>
       <Legende>
         <Cle classe="neutre">de la lumière éteinte au lever</Cle>
-        {jours.some((j) => j.coucherCible !== null) && <Cle classe="pointille">heures conseillées</Cle>}
+        {jours.some((j) => j.coucherCible !== null) && <Cle classe="pointille">coucher conseillé</Cle>}
       </Legende>
       <div>
         <h3>Est-ce régulier ? (7 derniers jours)</h3>
@@ -532,7 +532,7 @@ function Chiffres({ jours }: { jours: JourDeTendance[] }) {
         <table>
           <thead>
             <tr>
-              {['Nuit', 'Sommeil', 'Moy. 7 j', 'Coucher', 'Conseillé', 'Lever', 'Conseillé', 'Retard au lit', 'Lumière allumée', "Pour t'endormir", '% dormi', 'Moy. 7 j'].map((t, i) => (
+              {['Nuit', 'Sommeil', 'Moy. 7 j', 'Coucher', 'Conseillé', 'Lever', 'Retard au lit', 'Lumière allumée', "Pour t'endormir", '% dormi', 'Moy. 7 j'].map((t, i) => (
                 <th scope="col" key={i}>
                   {t}
                 </th>
@@ -548,7 +548,6 @@ function Chiffres({ jours }: { jours: JourDeTendance[] }) {
                 <td>{ou(j.coucher, position)}</td>
                 <td>{ou(j.coucherCible, position)}</td>
                 <td>{ou(j.lever, position)}</td>
-                <td>{ou(j.leverCible, position)}</td>
                 <td>{ou(j.retardMiseAuLit, enAvance)}</td>
                 <td>{ou(j.avantExtinction, duree)}</td>
                 <td>{ou(j.endormissement, duree)}</td>

@@ -1,7 +1,7 @@
-// Heures habituelles, pour préremplir la saisie du matin.
+// Heures habituelles, pour préremplir la saisie du matin et prévoir la durée du sommeil.
 
 import { estDormie, placerNuit } from './calculs';
-import { enHeure } from './temps';
+import { MINUTES_PAR_JOUR, enHeure, enMinutes } from './temps';
 import type { DateLocale, Heure, Nuit } from './types';
 
 const NUITS_REGARDEES = 14;
@@ -31,10 +31,7 @@ const SANS_HISTORIQUE: Habitudes = {
  * Contrairement à la moyenne, elle n'est pas déplacée par une nuit exceptionnelle.
  */
 export function heuresHabituelles(nuits: readonly Nuit[], avant: DateLocale): Habitudes {
-  const recentes = nuits
-    .filter((n) => n.dateReveil < avant)
-    .sort((a, b) => b.dateReveil.localeCompare(a.dateReveil))
-    .slice(0, NUITS_REGARDEES);
+  const recentes = dernieresNuits(nuits, avant);
   const facteurs = recentes.map((n) => n.facteurs);
   const cafe = facteurs.map((f) => f.dernierCafe).find(estUneHeure) ?? SANS_HISTORIQUE.cafe;
   const sport = facteurs.map((f) => f.sport).find(estUneHeure) ?? SANS_HISTORIQUE.sport;
@@ -51,6 +48,41 @@ export function heuresHabituelles(nuits: readonly Nuit[], avant: DateLocale): Ha
     cafe,
     sport,
   };
+}
+
+/** Le minimum conseillé aux adultes, voir conseils.ts. */
+export const SOMMEIL_MINIMUM = 420;
+
+export interface SommeilPrevu {
+  reveil: Heure;
+  /** Temps de sommeil, arrondi à 5 minutes. */
+  minutes: number;
+  /** Heure de coucher qui laisse le minimum conseillé. */
+  coucherConseille: Heure;
+}
+
+/**
+ * Ce que donne une heure de coucher avec le réveil habituel, une fois retirés le temps
+ * pour s'endormir et les réveils de la nuit. `null` sans aucune nuit dormie.
+ */
+export function sommeilPrevu(nuits: readonly Nuit[], coucher: Heure, avant: DateLocale): SommeilPrevu | null {
+  const dormies = dernieresNuits(nuits, avant).filter(estDormie);
+  if (dormies.length === 0) return null;
+  const reveil = heuresHabituelles(nuits, avant).reveilFinal;
+  const sansDormir = mediane(dormies.map((n) => n.minutesEndormissement + n.minutesReveils));
+  const auLit = (enMinutes(reveil) - enMinutes(coucher) + MINUTES_PAR_JOUR) % MINUTES_PAR_JOUR;
+  return {
+    reveil,
+    minutes: Math.max(0, Math.round((auLit - sansDormir) / ARRONDI) * ARRONDI),
+    coucherConseille: enHeure(Math.floor((enMinutes(reveil) - SOMMEIL_MINIMUM - sansDormir) / ARRONDI) * ARRONDI),
+  };
+}
+
+function dernieresNuits(nuits: readonly Nuit[], avant: DateLocale): Nuit[] {
+  return nuits
+    .filter((n) => n.dateReveil < avant)
+    .sort((a, b) => b.dateReveil.localeCompare(a.dateReveil))
+    .slice(0, NUITS_REGARDEES);
 }
 
 function estUneHeure(valeur: string | null): valeur is Heure {

@@ -9,9 +9,11 @@ import {
   ETATS,
   FACTEURS_VIDES,
   REGLAGES_PAR_DEFAUT,
+  type Cible,
   type Nuit,
   type Reglages,
 } from '../domaine/types';
+import { coucherDepuisAncienObjectif } from './ancienBut';
 import {
   BaseSommeil,
   changerReglages,
@@ -56,18 +58,31 @@ const NUITS: Nuit[] = [
 const REGLAGES: Reglages = {
   facteursPersonnalises: [{ id: 'f1', nom: 'Lecture', actif: true }],
   derniereSauvegarde: '2026-05-01',
-  objectif: { dureeVisee: 480, leverSouhaite: '07:15' },
+  coucherSouhaite: '23:10',
   cibles: [
     { depuis: '2026-05-20', coucher: '00:45', lever: '08:30' },
     { depuis: '2026-05-28', coucher: '00:30', lever: '08:15' },
   ],
+  finDesEcrans: 90,
+  signes: { respiration: false, somnolenceVolant: null },
+};
+/** Les réglages des versions 2 à 4. */
+const REGLAGES_V2 = {
+  facteursPersonnalises: REGLAGES.facteursPersonnalises,
+  derniereSauvegarde: REGLAGES.derniereSauvegarde,
+  objectif: { dureeVisee: 480, leverSouhaite: '07:25' }, // 7 h 25 - 8 h - 15 min = 23 h 10
+  cibles: REGLAGES.cibles,
   reponseLever: { jour: '2026-05-27', accepte: true },
   routine: { finActivites: 90, preparation: 20 },
   casesDuSoir: ['Volets fermés'],
   casesFaites: { jour: '2026-06-10', cases: ['Volets fermés'] },
-  signes: { respiration: false, somnolenceVolant: null },
+  signes: REGLAGES.signes,
 };
 /** Des nuits telles que l'app les enregistrait, écrites en toutes lettres : ce passé ne change plus. */
+const REPONSES_V4 = {
+  commun: { noteeLe: '2026-06-12', avantLit: ['videos'], etats: ['pensees'], obligation: true },
+  dormie: { auLit: ['reseaux'], plusTard: true, apresReveil: ['bien-au-lit'] },
+};
 const commun = (dateReveil: string, version: number) => ({
   dateReveil,
   fuseau: 'Europe/Paris',
@@ -79,9 +94,11 @@ const commun = (dateReveil: string, version: number) => ({
     ecranDerniereHeure: true,
     siesteMinutes: 0,
     personnalises: { f1: true },
+    ...(version >= 4 && { inhabituel: false }),
   },
   qualite: 3,
   note: 'bruit',
+  ...(version >= 4 && REPONSES_V4.commun),
 });
 const anciennesNuits = (version: number) => [
   {
@@ -95,12 +112,14 @@ const anciennesNuits = (version: number) => [
     reveilFinal: '08:00',
     sortieDuLit: '08:20',
     ...(version >= 3 && { raisonsLever: ['reseaux'] }),
+    ...(version >= 4 && REPONSES_V4.dormie),
   },
   { ...commun('2026-06-11', version), type: 'blanche' },
 ];
 /** Les mêmes après la mise à jour : rien de perdu, et « pas répondu » aux nouvelles questions. */
-const aJour = (version: number) =>
-  anciennesNuits(version).map((n) => ({
+const aJour = (version: number) => {
+  if (version >= 4) return anciennesNuits(version);
+  return anciennesNuits(version).map((n) => ({
     ...n,
     noteeLe: null,
     avantLit: [],
@@ -114,6 +133,7 @@ const aJour = (version: number) =>
       raisonsLever: version >= 3 ? ['reseaux'] : [],
     }),
   }));
+};
 
 /** Ce que l'app enregistrait dans les réglages avant l'étape 5. */
 const REGLAGES_V1 = {
@@ -198,49 +218,61 @@ describe('mise à jour d’une ancienne base', () => {
   test.each<[number, object | null, Reglages]>([
     [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
     [1, null, REGLAGES_PAR_DEFAUT],
-    [2, REGLAGES, REGLAGES],
+    [2, REGLAGES_V2, REGLAGES],
     [2, null, REGLAGES_PAR_DEFAUT],
-    [3, REGLAGES, REGLAGES],
+    [3, REGLAGES_V2, REGLAGES],
     [3, null, REGLAGES_PAR_DEFAUT],
+    [4, REGLAGES_V2, REGLAGES],
+    [4, null, REGLAGES_PAR_DEFAUT],
   ])('depuis la version %i : aucune nuit ni aucun réglage perdu', async (version, avant, apres) => {
     await ancienneBase(version, avant);
     const b = new BaseSommeil('ancienne');
     expect(await lireTout(b)).toEqual({ nuits: aJour(version), reglages: apres });
-    expect(b.verno).toBe(4);
+    expect(b.verno).toBe(5);
     b.close();
   });
 
   test('rouvrir ne relance pas la mise à jour', async () => {
     await ancienneBase(1, REGLAGES_V1);
     const b = new BaseSommeil('ancienne');
-    await changerReglages({ casesDuSoir: [] }, b);
+    await changerReglages({ coucherSouhaite: '22:50' }, b);
     await b.nuits.put(nuit({ avantLit: ['reseaux'] }));
     b.close();
     const encore = new BaseSommeil('ancienne');
-    expect((await lireReglages(encore)).casesDuSoir).toEqual([]);
+    expect((await lireReglages(encore)).coucherSouhaite).toBe('22:50');
     expect(await encore.nuits.get('2026-06-10')).toEqual(nuit({ avantLit: ['reseaux'] }));
     encore.close();
   });
 
   test.each<[number, object, Reglages]>([
     [1, REGLAGES_V1, { ...REGLAGES_PAR_DEFAUT, ...REGLAGES_V1 }],
-    [2, REGLAGES, REGLAGES],
-    [3, REGLAGES, REGLAGES],
+    [2, REGLAGES_V2, REGLAGES],
+    [3, REGLAGES_V2, REGLAGES],
+    [4, REGLAGES_V2, REGLAGES],
   ])('un fichier de sauvegarde de version %i se restaure', (version, avant, reglages) => {
     const fichier = { application: 'sommeil', version, exporteLe: '2026-06-11', nuits: anciennesNuits(version), reglages: avant };
     expect(lireSauvegarde(JSON.stringify(fichier))).toEqual({ ok: true, contenu: { nuits: aJour(version), reglages } });
   });
 });
 
+test.each<[string, Parameters<typeof coucherDepuisAncienObjectif>[0], Cible[], string | null]>([
+  ['rien de réglé : rien à convertir', null, [], null],
+  ['lever à 7 h, 7 h 30 de sommeil', { dureeVisee: 450, leverSouhaite: '07:00' }, [], '23:15'],
+  ['coucher conseillé plus tardif : le but reste devant', { dureeVisee: 450, leverSouhaite: '07:00' }, [{ depuis: '2026-06-01', coucher: '00:30', lever: '08:30' }], '23:15'],
+  ['coucher conseillé déjà plus tôt : on le garde', { dureeVisee: 450, leverSouhaite: '08:00' }, [{ depuis: '2026-06-08', coucher: '23:45', lever: '08:00' }, { depuis: '2026-06-01', coucher: '00:30', lever: '08:30' }], '23:45'],
+])('ancien objectif, %s', (_, objectif, cibles, attendu) => {
+  expect(coucherDepuisAncienObjectif(objectif, cibles)).toBe(attendu);
+});
+
 describe('plan enregistré', () => {
   test('une seule ligne, même si la mise à jour part plusieurs fois en même temps', async () => {
     const b = new BaseSommeil('plan');
     await b.nuits.bulkAdd(semaine('2026-06-10', ['00:30', '00:30', '00:30', '00:30']));
-    await changerReglages({ objectif: { dureeVisee: 450, leverSouhaite: '06:30' } }, b);
+    await changerReglages({ coucherSouhaite: '23:00' }, b);
     await Promise.all([1, 2, 3].map(() => mettreLePlanAJour('2026-06-10', b)));
-    const { cibles, objectif } = await lireReglages(b);
+    const { cibles, coucherSouhaite } = await lireReglages(b);
     expect(cibles).toEqual([{ depuis: '2026-06-11', coucher: '00:30', lever: '07:00' }]);
-    expect(objectif).toEqual({ dureeVisee: 450, leverSouhaite: '06:30' });
+    expect(coucherSouhaite).toBe('23:00');
     await b.delete();
   });
 });
@@ -292,9 +324,10 @@ describe('fichiers refusés', () => {
     ['date en double', avec({ nuits: [nuit(), nuit()] })],
     ['réglages absents', avec({ reglages: null })],
     ['réglages incomplets', avec({ reglages: REGLAGES_V1 })],
-    ['objectif impossible', avec({ reglages: { ...REGLAGES, objectif: { dureeVisee: 450, leverSouhaite: '25:00' } } })],
+    ['heure de coucher impossible', avec({ reglages: { ...REGLAGES, coucherSouhaite: '25:00' } })],
+    ['fin des écrans absente', avec({ reglages: { ...REGLAGES, finDesEcrans: undefined } })],
+    ['ancien lever impossible', avec({ version: 4, reglages: { ...REGLAGES_V2, objectif: { dureeVisee: 450, leverSouhaite: '25:00' } } })],
     ['cible illisible', avec({ reglages: { ...REGLAGES, cibles: [{ depuis: '2026-02-30', coucher: '00:30', lever: '08:00' }] } })],
-    ['trop de cases', avec({ reglages: { ...REGLAGES, casesDuSoir: ['a', 'b', 'c', 'd'] } })],
   ])('%s', (_, texte) => {
     expect(lireSauvegarde(texte).ok).toBe(false);
   });

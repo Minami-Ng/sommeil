@@ -20,6 +20,7 @@ import {
 
 const JOURS = 97;
 const NUIT_BLANCHE = 52;
+const LEVER_EN_SEMAINE = 7 * 60 + 40;
 /** Une réponse répétée sort plus souvent au tirage. */
 const SOIRS_CHARGES: AvantLit[] = ['videos', 'videos', 'videos', 'reseaux', 'reseaux', 'jeux', 'jeux', 'messages', 'creation', 'travail', 'proches'];
 const SOIRS_CALMES: AvantLit[] = ['videos', 'videos', 'lecture', 'lecture', 'ecoute', 'proches', 'proches', 'repas', 'douche', 'messages', 'rien'];
@@ -47,7 +48,7 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
   const reglages: Reglages = {
     ...REGLAGES_PAR_DEFAUT,
     facteursPersonnalises: [{ id: 'dehors', nom: 'Dehors en journée', actif: true }],
-    objectif: { dureeVisee: 450, leverSouhaite: '07:00' },
+    coucherSouhaite: '23:15',
   };
 
   for (let i = 0; i < JOURS; i++) {
@@ -63,7 +64,7 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
     const coucherCible = cible ? (enMinutes(cible.coucher) + 720) % 1440 : 720;
     const extinction = coucherCible + (occupe ? entre(15, 50) : entre(-10, 10)) + (weekend ? 20 : 0);
     const miseAuLit = extinction - (occupe ? entre(10, 35) : entre(0, 10));
-    const sortie = enMinutes(cible?.lever ?? '08:00') + entre(-5, 15) + (weekend ? entre(25, 60) : 0);
+    const sortie = LEVER_EN_SEMAINE + entre(-5, 15) + (weekend ? entre(25, 60) : 0);
     const nombreReveils = Math.floor(hasard() * 3);
 
     // Lien inventé : le café est plus fréquent les soirs difficiles.
@@ -112,7 +113,6 @@ export function inventerExemple(fin: DateLocale): { nuits: Nuit[]; reglages: Reg
         qualite: difficile ? 2 : occupe ? 3 : 4,
       });
     }
-    reglages.reponseLever = { jour: dateReveil, accepte: true };
     reglages.cibles = ciblesAJour(nuits, reglages, dateReveil) ?? reglages.cibles;
   }
   return { nuits, reglages };

@@ -37,7 +37,7 @@ main {
   padding: calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav) + 20px + env(safe-area-inset-bottom));
 }
 
-h1, h2, h3, caption, button, .bouton, .grand, .action, .cible dd, .routine b { font-family: var(--rond); }
+h1, h2, h3, caption, button, .bouton, .grand { font-family: var(--rond); }
 h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin: 0; text-wrap: balance; }
 h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin: 0; }
 h3 { font-size: 1rem; font-weight: 600; margin: 0 0 8px; }
@@ -122,6 +122,16 @@ details.carte[open] > summary::after { content: '−'; }
 details.carte[open] > summary { margin-bottom: 0; }
 details.carte > .groupe { margin-top: 16px; }
 
+/* Réglages rares : une ligne par sujet, dans une seule carte. */
+section.carte.liste { gap: 0; padding-block: 4px; }
+.liste > details + details { border-top: 1px solid var(--grille); }
+.liste summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+.liste summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; color: var(--discret); }
+.liste [open] > summary { font-weight: 600; }
+.liste [open] > summary::after { content: '−'; }
+.contenu { display: grid; gap: 12px; padding-bottom: 16px; }
+.contenu ol { margin: 0; padding-left: 22px; }
+
 /* Le bouton Enregistrer reste sous le pouce pendant la saisie. */
 .valider {
   position: sticky;
@@ -133,6 +143,11 @@ details.carte > .groupe { margin-top: 16px; }
   padding: 10px 14px;
   background: var(--fond);
 }
+
+.cote-a-cote { display: flex; gap: 8px; }
+.cote-a-cote > * { flex: 1; }
+.cote-a-cote > .principal { flex: 2; }
+.cote-a-cote.egaux > .principal { flex: 1; }
 
 .grand { font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
 .grand.accueil { font-size: 2.8rem; }
@@ -160,29 +175,18 @@ nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-wi
 
 /* La mascotte : un loir endormi. Décorative, elle ne réagit jamais aux nuits. */
 .loir { display: block; flex: none; width: 76px; height: auto; }
+.avec-loir h1 + p { margin-top: 4px; }
 .avec-loir { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .vide { justify-items: center; text-align: center; padding: 28px 16px; }
 .vide .loir { width: 128px; }
 
 /* Aujourd'hui */
 a { color: inherit; }
-.action { font-size: 1.35rem; font-weight: 700; line-height: 1.3; color: var(--accent); text-wrap: balance; }
+.soir { color: var(--accent); }
 .pourquoi { color: var(--discret); font-size: 0.95rem; }
 .pourquoi > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }
 .pourquoi > p + p, .pourquoi > ol { margin-top: 8px; }
 .pourquoi ol { padding-left: 22px; margin-bottom: 0; }
-.cible { grid-template-columns: 1fr 1fr; }
-.cible dd { font-size: 1.7rem; font-weight: 700; line-height: 1.2; }
-.etapes { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
-.etapes b { color: var(--accent); }
-.routine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.routine b { display: inline-block; min-width: 84px; font-variant-numeric: tabular-nums; }
-.case { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
-.case input { -webkit-appearance: none; appearance: none; display: grid; place-content: center; min-height: 0; width: 28px; height: 28px; margin: 0; padding: 0; flex: none; border: 2px solid var(--discret); border-radius: 9px; background: none; cursor: pointer; }
-.case input:checked { border-color: var(--accent); background: var(--accent); }
-.case input:checked::after { content: ''; width: 7px; height: 13px; margin-top: -3px; border: solid var(--sur-accent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
-.bouton-nuit { width: 100%; margin-top: 12px; min-height: 56px; }
-
 /* Écran de nuit : noir complet, texte brun, juste assez clair pour être lu. */
 .nuit {
   min-height: 100dvh;

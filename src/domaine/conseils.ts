@@ -85,11 +85,6 @@ export const CONSEILS = {
     pourquoi: 'Il est conseillé de garder le lit pour dormir et de ranger ses écrans dans une autre pièce.',
     sources: [MIEUX_DORMIR],
   },
-  'lumiere-douce': {
-    nom: 'Baisser les lumières le soir',
-    pourquoi: 'Le soir, mieux vaut une lumière douce et chaude.',
-    sources: [MIEUX_DORMIR, AASM],
-  },
   'se-relever': {
     nom: "Quand le sommeil ne vient pas",
     pourquoi:

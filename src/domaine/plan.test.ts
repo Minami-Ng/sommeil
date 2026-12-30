@@ -2,18 +2,18 @@ import { describe, expect, test } from 'vitest';
 import { nuit, nuitBlanche, semaine } from './fabrique';
 import { cibleEnVigueur, cibleInitiale, evaluerPlan, type Decision } from './plan';
 import { ajouterJours, ecartHoraire, enHeure, enMinutes } from './temps';
-import type { Cible, Nuit, NuitDormie, Objectif } from './types';
+import type { Cible, Nuit, NuitDormie } from './types';
 
-// Horaires fictifs. Avec 15 min d'endormissement et 7 h 30 visées, il faut 7 h 45 au lit.
+// Horaires fictifs.
 const AUJOURDHUI = '2026-06-10';
-const OBJECTIF: Objectif = { dureeVisee: 450, leverSouhaite: '07:30' };
+const BUT = '23:30';
 const CIBLE: Cible = { depuis: '2026-06-04', coucher: '01:00', lever: '08:45' };
 
 const sept = (heure: string, modifs: Partial<NuitDormie> = {}) =>
   semaine(AUJOURDHUI, Array(7).fill(heure), { reveilFinal: '08:45', sortieDuLit: '08:45', ...modifs });
 
-const evaluer = (nuits: Nuit[], cible: Partial<Cible> = {}, objectif: Partial<Objectif> = {}): Decision =>
-  evaluerPlan(nuits, { ...CIBLE, ...cible }, { ...OBJECTIF, ...objectif }, AUJOURDHUI);
+const evaluer = (nuits: Nuit[], cible: Partial<Cible> = {}, but = BUT): Decision =>
+  evaluerPlan(nuits, { ...CIBLE, ...cible }, but, AUJOURDHUI);
 
 describe('règle 1 : endormissement long', () => {
   test('plus de 30 min en moyenne : le coucher n’avance pas, même si la cible est tenue', () => {
@@ -22,7 +22,6 @@ describe('règle 1 : endormissement long', () => {
       raison: 'endormissement-long',
       coucher: '01:00',
       attendreSomnolence: true,
-      leverPropose: null,
     });
   });
 
@@ -39,6 +38,11 @@ describe('règle 1 : endormissement long', () => {
     const d = evaluer(sept('01:00', { minutesEndormissement: 50 }), { depuis: '2026-06-09' });
     expect(d.raison).toBe('endormissement-long');
   });
+
+  test('et même une fois l’heure choisie atteinte : le conseil d’attendre le sommeil reste utile', () => {
+    const d = evaluer(sept('23:30', { minutesEndormissement: 50 }), { coucher: '23:30' });
+    expect(d).toMatchObject({ raison: 'endormissement-long', attendreSomnolence: true, coucher: '23:30' });
+  });
 });
 
 describe('règle 2 : avancer de 15 minutes', () => {
@@ -50,12 +54,17 @@ describe('règle 2 : avancer de 15 minutes', () => {
       nuitsProches: 7,
       coucherMoyen: '01:00',
       endormissementMoyen: 15,
-      reveilsMoyens: 0,
     });
   });
 
   test('le passage de minuit : 00:05 devient 23:50', () => {
     expect(evaluer(sept('00:05'), { coucher: '00:05', lever: '07:45' }).coucher).toBe('23:50');
+  });
+
+  test('le lever habituel est revu en même temps', () => {
+    const nuits = sept('01:00', { reveilFinal: '09:10', sortieDuLit: '09:12' });
+    expect(evaluer(nuits).lever).toBe('09:10');
+    expect(evaluer(nuits, { depuis: '2026-06-09' }).lever).toBe(CIBLE.lever);
   });
 
   test('4 nuits proches sur 7 suffisent, 30 min d’écart compris', () => {
@@ -104,110 +113,75 @@ describe('règle 3 et cas sans conclusion', () => {
   });
 });
 
-describe('limite du coucher', () => {
-  test('objectif atteint : 23:45 pour un lever à 07:30, on n’avance plus', () => {
-    const d = evaluer(sept('23:45'), { coucher: '23:45', lever: '07:30' });
-    expect(d).toMatchObject({ raison: 'limite-atteinte', coucher: '23:45', leverPropose: null });
+describe('l’heure choisie', () => {
+  test('on s’arrête dessus, même si elle n’est pas à un quart d’heure rond', () => {
+    expect(evaluer(sept('23:40'), { coucher: '23:40' }, '23:32')).toMatchObject({ raison: 'coucher-avance', coucher: '23:32' });
   });
 
-  test('le coucher ne prend pas trop d’avance sur le lever', () => {
-    // Lever à 09:30 : se coucher à 01:45 suffit. À 01:00, c'est au lever d'avancer.
-    const d = evaluer(sept('01:00'), { lever: '09:30' });
-    expect(d).toMatchObject({ raison: 'limite-atteinte', coucher: '01:00', leverPropose: '09:15' });
-  });
-});
-
-describe('lever proposé', () => {
-  test('proposé si 7 h 30 tiennent encore, au quart d’heure près', () => {
-    // 01:00 + 7 h 45 = 08:45 : un lever à 09:00 passe à 08:45, un lever à 08:55 n'avance pas.
-    expect(evaluer(sept('01:00'), { lever: '09:00' }).leverPropose).toBe('08:45');
-    expect(evaluer(sept('01:00'), { lever: '08:55' }).leverPropose).toBeNull();
-  });
-
-  test('les réveils nocturnes comptent dans le temps nécessaire', () => {
-    const nuits = sept('01:00', { nombreReveils: 1, minutesReveils: 10 });
-    expect(evaluer(nuits, { lever: '09:00' }).leverPropose).toBeNull();
-  });
-
-  test('jamais plus tôt que le lever souhaité', () => {
-    const nuits = sept('23:00');
-    expect(evaluer(nuits, { coucher: '23:00', lever: '07:40' }).leverPropose).toBe('07:30');
-    expect(evaluer(nuits, { coucher: '23:00', lever: '07:30' }).leverPropose).toBeNull();
+  test('une fois atteinte, on n’avance plus', () => {
+    expect(evaluer(sept('23:30'), { coucher: '23:30' })).toMatchObject({ raison: 'but-atteint', coucher: '23:30' });
+    expect(evaluer([], { coucher: '23:30' }).raison).toBe('but-atteint');
   });
 });
 
 describe('garanties, vérifiées sur des milliers de combinaisons', () => {
-  test('la cible ne recule pas, n’avance pas en cas d’endormissement long, et le sommeil n’est pas réduit', () => {
+  test('la cible ne recule pas, ne dépasse pas l’heure choisie, et n’avance pas en cas d’endormissement long', () => {
     let cas = 0;
     for (let reel = -120; reel <= 300; reel += 30)
       for (let cible = -60; cible <= 240; cible += 25)
-        for (let lever = 420; lever <= 690; lever += 45)
-          for (const [endormissement, dureeVisee] of [[0, 420], [0, 510], [15, 450], [30, 450], [30, 510], [31, 450], [60, 420]] as const) {
+        for (let but = -150; but <= 200; but += 35)
+          for (const endormissement of [0, 15, 30, 31, 60]) {
             cas++;
-            const nuits = sept(enHeure(reel), {
-              minutesEndormissement: endormissement,
-              reveilFinal: '12:00',
-              sortieDuLit: '12:00',
-            });
-            const d = evaluer(nuits, { coucher: enHeure(cible), lever: enHeure(lever) }, { dureeVisee });
+            const nuits = sept(enHeure(reel), { minutesEndormissement: endormissement, reveilFinal: '12:00', sortieDuLit: '12:00' });
+            const d = evaluer(nuits, { coucher: enHeure(cible) }, enHeure(but));
             const avance = -ecartHoraire(enMinutes(d.coucher), enHeure(cible));
             expect(avance).toBeGreaterThanOrEqual(0);
-            if (endormissement > 30) {
-              expect(d.coucher).toBe(enHeure(cible));
-              expect(d.leverPropose).toBeNull();
-            }
-            if (d.leverPropose !== null) {
-              const sommeilPossible = enMinutes(d.leverPropose) - reel - endormissement;
-              expect(sommeilPossible).toBeGreaterThanOrEqual(dureeVisee);
-            }
+            expect(avance).toBeLessThanOrEqual(Math.max(0, cible - but));
+            if (endormissement > 30) expect(d.coucher).toBe(enHeure(cible));
           }
     expect(cas).toBeGreaterThan(5000);
   });
 
-  /** Déroule le plan semaine après semaine, en acceptant chaque lever proposé. */
-  function derouler(retardHabituel: number): { cible: Cible; semaines: number } {
+  /** Déroule le plan semaine après semaine. */
+  function derouler(retardHabituel: number): { coucher: string; semaines: number } {
     let cible: Cible = { depuis: '2026-01-05', coucher: '02:00', lever: '10:00' };
     for (let semaines = 0; semaines < 60; semaines++) {
       const fin = ajouterJours(cible.depuis, 6);
-      const heure = enHeure(enMinutes(cible.coucher) + retardHabituel);
-      const nuits = semaine(fin, Array(7).fill(heure), { reveilFinal: cible.lever, sortieDuLit: cible.lever });
-      const d = evaluerPlan(nuits, cible, OBJECTIF, fin);
-      const suivante = { depuis: ajouterJours(fin, 1), coucher: d.coucher, lever: d.leverPropose ?? cible.lever };
-      if (suivante.coucher === cible.coucher && suivante.lever === cible.lever) return { cible, semaines };
-      cible = suivante;
+      const nuits = semaine(fin, Array(7).fill(enHeure(enMinutes(cible.coucher) + retardHabituel)), { reveilFinal: '10:00', sortieDuLit: '10:00' });
+      const d = evaluerPlan(nuits, cible, BUT, fin);
+      if (d.coucher === cible.coucher) return { coucher: cible.coucher, semaines };
+      cible = { depuis: ajouterJours(fin, 1), coucher: d.coucher, lever: d.lever };
     }
     throw new Error('Le plan ne se stabilise pas');
   }
 
-  test('en suivant le plan, on arrive à l’objectif sans rester bloqué', () => {
-    const { cible, semaines } = derouler(0);
-    expect(cible).toMatchObject({ coucher: '23:45', lever: '07:30' });
-    expect(semaines).toBeLessThanOrEqual(12);
+  test('en suivant le plan, on arrive à l’heure choisie, 15 min par semaine', () => {
+    expect(derouler(0)).toEqual({ coucher: '23:30', semaines: 10 });
   });
 
-  test('avec 10 min de retard chaque soir, le lever s’arrête avant de rogner les 7 h 30', () => {
-    // Coucher réel à 23:55 : il faut se lever à 07:40 au plus tôt.
-    expect(derouler(10).cible).toMatchObject({ coucher: '23:45', lever: '07:45' });
+  test('avec 10 min de retard chaque soir, on y arrive aussi, plus lentement', () => {
+    const { coucher, semaines } = derouler(10);
+    expect(coucher).toBe('23:30');
+    expect(semaines).toBeGreaterThan(20);
   });
 });
 
 describe('départ et historique du plan', () => {
   test('le plan part des horaires réels', () => {
     const nuits = semaine(AUJOURDHUI, ['01:30', '02:00', '02:30', '02:00'], { reveilFinal: '09:50', sortieDuLit: '10:00' });
-    expect(cibleInitiale(nuits, OBJECTIF, AUJOURDHUI)).toEqual({
+    expect(cibleInitiale(nuits, BUT, AUJOURDHUI)).toEqual({
       depuis: '2026-06-11',
       coucher: '02:00',
       lever: '10:00',
     });
   });
 
-  test('lever réel déjà plus tôt que souhaité : on vise directement le lever souhaité', () => {
-    const nuits = sept('00:00', { reveilFinal: '06:30', sortieDuLit: '06:30' });
-    expect(cibleInitiale(nuits, OBJECTIF, AUJOURDHUI)!.lever).toBe('07:30');
+  test('coucher réel déjà plus tôt que l’heure choisie : c’est l’heure choisie qui compte', () => {
+    expect(cibleInitiale(sept('22:45'), BUT, AUJOURDHUI)!.coucher).toBe('23:30');
   });
 
   test('pas de départ avant 4 nuits', () => {
-    expect(cibleInitiale([nuit()], OBJECTIF, AUJOURDHUI)).toBeNull();
+    expect(cibleInitiale([nuit()], BUT, AUJOURDHUI)).toBeNull();
   });
 
   test('chaque nuit est comparée à la cible valable ce jour-là', () => {

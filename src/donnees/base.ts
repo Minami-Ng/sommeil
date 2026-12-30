@@ -4,8 +4,9 @@
 // Ne jamais modifier une version déjà publiée : en ajouter une avec sa migration et un test.
 
 import { Dexie, type EntityTable } from 'dexie';
-import { ciblesAJour, renommerCases } from '../domaine/soir';
+import { ciblesAJour } from '../domaine/soir';
 import { REGLAGES_PAR_DEFAUT, type DateLocale, type Nuit, type Reglages } from '../domaine/types';
+import { coucherDepuisAncienObjectif } from './ancienBut';
 import type { Contenu } from './sauvegarde';
 
 type LigneReglages = Reglages & { cle: 'principal' };
@@ -47,6 +48,15 @@ export class BaseSommeil extends Dexie {
         if (nuit.type === 'dormie') Object.assign(nuit, { auLit: [], plusTard: null, apresReveil: [] });
       }),
     );
+    // Un seul but, « Je veux dormir à », à la place du lever et de la durée. La liste du soir disparaît.
+    // Les nuits ne sont pas touchées.
+    this.version(5).upgrade((t) =>
+      t.table('reglages').toCollection().modify((ligne) => {
+        ligne.coucherSouhaite = coucherDepuisAncienObjectif(ligne.objectif, ligne.cibles);
+        ligne.finDesEcrans = ligne.routine.finActivites;
+        for (const champ of ['objectif', 'reponseLever', 'routine', 'casesDuSoir', 'casesFaites']) delete ligne[champ];
+      }),
+    );
   }
 }
 
@@ -56,7 +66,7 @@ export async function lireReglages(b: BaseSommeil = base): Promise<Reglages> {
   const ligne = await b.reglages.get('principal');
   if (!ligne) return REGLAGES_PAR_DEFAUT;
   const { cle: _cle, ...reglages } = ligne;
-  return renommerCases(reglages);
+  return reglages;
 }
 
 /**

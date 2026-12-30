@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   brouillonDepuis,
   champsManquants,
@@ -28,6 +28,7 @@ import {
 } from '../domaine/types';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
 import { base } from '../donnees/base';
+import { garderBrouillon, lireBrouillon, oublierBrouillon } from '../donnees/brouillons';
 import { ChoixNombre, Groupe, LigneHeure, OuiNon, Puce } from './champs';
 import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_ETATS, QUALITES, QUESTIONS_FACTEURS } from './format';
 
@@ -52,14 +53,20 @@ interface Props {
   nuit: Nuit | undefined;
   nuits: readonly Nuit[];
   reglages: Reglages;
+  /** Nuit enregistrée, ou modification annulée. */
   termine: () => void;
 }
 
 export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termine }: Props) {
   const habitudes = useMemo(() => heuresHabituelles(nuits, date), [nuits, date]);
-  const [b, setB] = useState<Brouillon>(() =>
-    nuit ? brouillonDepuis(nuit, habitudes) : nouveauBrouillon(habitudes),
+  const [b, setB] = useState<Brouillon>(
+    () => lireBrouillon(date) ?? (nuit ? brouillonDepuis(nuit, habitudes) : nouveauBrouillon(habitudes)),
   );
+  // Dès la première réponse, tout est gardé : on peut quitter l'écran et revenir.
+  const depart = useRef(b);
+  useEffect(() => {
+    if (b !== depart.current) garderBrouillon(date, b);
+  }, [b, date]);
   const [essaye, setEssaye] = useState(false);
   const [echec, setEchec] = useState(false);
 
@@ -80,6 +87,11 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
   const bloque = !estEnregistrable(problemes);
   const sansDormir = tempsAuLitSansDormir(b);
 
+  const quitter = () => {
+    oublierBrouillon(date);
+    termine();
+  };
+
   const enregistrer = async () => {
     setEssaye(true);
     if (!resultat) {
@@ -89,7 +101,7 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
     if (bloque) return;
     try {
       await base.nuits.put(resultat);
-      termine();
+      quitter();
     } catch {
       setEchec(true);
     }
@@ -235,9 +247,16 @@ export function FormulaireNuit({ date, aujourdhui, nuit, nuits, reglages, termin
         {bloque && <p className="erreur">{problemes[0]!.message}</p>}
         {aVerifier && !bloque && <p className="attention">{aVerifier.message}</p>}
         {echec && <p className="erreur">Ta nuit n'a pas été enregistrée. Tes réponses sont toujours là : réessaie.</p>}
-        <button type="submit" className="principal">
-          {aVerifier && !bloque ? 'Oui, enregistrer' : 'Enregistrer ma nuit'}
-        </button>
+        <div className="cote-a-cote">
+          {nuit && (
+            <button type="button" onClick={quitter}>
+              Annuler
+            </button>
+          )}
+          <button type="submit" className="principal">
+            {aVerifier && !bloque ? 'Oui, enregistrer' : nuit ? 'Enregistrer' : 'Enregistrer ma nuit'}
+          </button>
+        </div>
       </div>
     </form>
   );
