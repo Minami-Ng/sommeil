@@ -191,9 +191,8 @@ nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-wi
 
 /* Zuzu, le loir. Ses dessins et ses gestes : src/ecrans/zuzu.css. */
 .marque + h1 + p { margin-top: 4px; }
-.scene { display: grid; justify-items: center; gap: 12px; margin-top: 8px; text-align: center; }
+.scene { display: grid; justify-items: center; gap: 12px; margin-top: 14px; text-align: center; }
 .scene .nid { width: 256px; }
-.phrase { font-family: var(--rond); text-wrap: balance; }
 .avec-zuzu { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .avec-zuzu .zuzu { flex: none; width: 104px; }
 .vide { justify-items: center; text-align: center; padding: 28px 16px; }

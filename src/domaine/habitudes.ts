@@ -1,6 +1,6 @@
 // Heures habituelles, pour préremplir la saisie du matin et prévoir la durée du sommeil.
 
-import { estDormie, placerNuit } from './calculs';
+import { NUITS_MINIMUM, estDormie, placerNuit, tempsDeSommeil } from './calculs';
 import { MINUTES_PAR_JOUR, enHeure, enMinutes } from './temps';
 import type { DateLocale, Heure, Nuit } from './types';
 
@@ -76,6 +76,20 @@ export function sommeilPrevu(nuits: readonly Nuit[], coucher: Heure, avant: Date
     minutes: Math.max(0, Math.round((auLit - sansDormir) / ARRONDI) * ARRONDI),
     coucherConseille: enHeure(Math.floor((enMinutes(reveil) - SOMMEIL_MINIMUM - sansDormir) / ARRONDI) * ARRONDI),
   };
+}
+
+/** Un écart plus petit ne se remarque pas : il change tous les jours. */
+const ECART_NOTABLE = 30;
+
+/**
+ * Minutes de sommeil en plus (ou en moins, négatif) que d'habitude : la médiane des 14 nuits d'avant, à 5 minutes près.
+ * `null` si l'écart est petit, après une nuit blanche, ou avec moins de 4 nuits dormies pour comparer.
+ */
+export function ecartHabituel(nuits: readonly Nuit[], nuit: Nuit): number | null {
+  const avant = dernieresNuits(nuits, nuit.dateReveil).filter(estDormie);
+  if (!estDormie(nuit) || avant.length < NUITS_MINIMUM) return null;
+  const ecart = Math.round((tempsDeSommeil(nuit) - mediane(avant.map(tempsDeSommeil))) / ARRONDI) * ARRONDI;
+  return Math.abs(ecart) >= ECART_NOTABLE ? ecart : null;
 }
 
 function dernieresNuits(nuits: readonly Nuit[], avant: DateLocale): Nuit[] {

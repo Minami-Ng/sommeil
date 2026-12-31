@@ -9,7 +9,7 @@ import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { t } from '../textes';
 import { FormulaireNuit } from './FormulaireNuit';
 import { duree, heure, nomDeLaNuit, pourcent } from './format';
-import { Phrase, Zuzu } from './Zuzu';
+import { Bulle, Zuzu } from './Zuzu';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -38,7 +38,7 @@ export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Pr
       <ChoixDeLaNuit date={date} aujourdhui={aujourdhui} onChange={choisirDate} />
       {nuit && !correction ? (
         <>
-          <Recapitulatif key={date} nuit={nuit} derniere={date === jour} corriger={() => setCorrection(true)} />
+          <Recapitulatif key={date} nuit={nuit} nuits={nuits} derniere={date === jour} corriger={() => setCorrection(true)} />
           {rappel !== null && (
             <div className="carte">
               <p>
@@ -131,10 +131,10 @@ function Note({ texte }: { texte: string }) {
   );
 }
 
-function Recapitulatif({ nuit, derniere, corriger }: { nuit: Nuit; derniere: boolean; corriger: () => void }) {
+function Recapitulatif({ nuit, nuits, derniere, corriger }: { nuit: Nuit; nuits: readonly Nuit[]; derniere: boolean; corriger: () => void }) {
   const [confirmer, setConfirmer] = useState(false);
   const taux = efficacite(nuit);
-  const { humeur, parole } = zuzuApres(nuit);
+  const { humeur, parole, ecart } = zuzuApres(nuit, nuits);
   return (
     <section className="carte">
       <div className="avec-zuzu">
@@ -152,7 +152,7 @@ function Recapitulatif({ nuit, derniere, corriger }: { nuit: Nuit; derniere: boo
         <Zuzu humeur={humeur} />
       </div>
       {/* « Aujourd'hui » n'aurait pas de sens pour une nuit d'avant. */}
-      {derniere && <Phrase parole={parole} />}
+      {derniere && <Bulle parole={parole} ecart={ecart} pointe="haut" />}
       {estDormie(nuit) ? (
         <>
           <dl>

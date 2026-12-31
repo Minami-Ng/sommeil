@@ -10,7 +10,7 @@ import { t } from '../textes';
 import { ListeDeSources, Riche, Slogan } from './champs';
 import { dateDuJour, duree, heure } from './format';
 import { Nid } from './Nid';
-import { Phrase, Zuzu } from './Zuzu';
+import { Bulle, Zuzu } from './Zuzu';
 
 interface Props extends Contenu {
   jour: DateLocale;
@@ -31,7 +31,7 @@ export function Aujourdhui(props: Props) {
   const attendreSomnolence = plan.etat === 'pret' && plan.decision?.attendreSomnolence === true;
   const zuzu = zuzuMaintenant({
     heure: props.heure,
-    nombreDeNuits: nuits.length,
+    nuits,
     nuit,
     estLaNuit,
     soir: plan.etat === 'pret' ? { coucher: plan.cible.coucher, finDesEcrans: reglages.finDesEcrans, attendreSomnolence } : null,
@@ -49,10 +49,10 @@ export function Aujourdhui(props: Props) {
         {nuit && <p>{estDormie(nuit) ? t.aujourdhui.dormi(duree(tempsDeSommeil(nuit))) : t.aujourdhui.sansSommeil}</p>}
       </header>
       <div className="scene">
+        <Bulle parole={zuzu.parole} ecart={zuzu.ecart} pointe="bas" />
         <Nid palier={palierDuNid(nuits.length)}>
           <Zuzu humeur={zuzu.humeur} />
         </Nid>
-        <Phrase parole={zuzu.parole} />
         {/* Zuzu pose déjà la question : le bouton suffit. */}
         {zuzu.parole === 'oubli' && noter}
         {/* La nuit seulement, à la place de ses mots : il doit se trouver sans chercher. */}

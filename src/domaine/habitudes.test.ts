@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { nuitBlanche, semaine } from './fabrique';
-import { SOMMEIL_MINIMUM, sommeilPrevu } from './habitudes';
+import { nuit, nuitBlanche, semaine } from './fabrique';
+import { SOMMEIL_MINIMUM, ecartHabituel, sommeilPrevu } from './habitudes';
 
 const DEMAIN = '2026-06-11';
 /** Réveil à 7 h, 20 min sans dormir par nuit. */
@@ -33,5 +33,36 @@ describe('ce que donne une heure de coucher avec le réveil habituel', () => {
   test('sans nuit dormie, on ne prévoit rien', () => {
     expect(sommeilPrevu([], '23:30', DEMAIN)).toBeNull();
     expect(sommeilPrevu([nuitBlanche()], '23:30', DEMAIN)).toBeNull();
+  });
+});
+
+describe('écart avec le sommeil habituel', () => {
+  /** Les nuits d'avant font 6 h 10. */
+  const derniere = (coucher: string) =>
+    nuit({ dateReveil: DEMAIN, miseAuLit: coucher, essaiDormir: coucher, minutesEndormissement: 0, reveilFinal: '07:00' });
+
+  test.each([
+    ['00:20', 30],
+    ['00:23', null],
+    ['00:50', null],
+    ['01:15', null],
+    ['01:20', -30],
+    ['22:50', 120],
+    ['04:00', -190],
+  ])('coucher à %s : %s min', (coucher, ecart) => {
+    expect(ecartHabituel(NUITS, derniere(coucher))).toBe(ecart);
+  });
+
+  test('il faut 4 nuits dormies avant celle-ci, sans compter les suivantes', () => {
+    const longue = derniere('22:50');
+    expect(ecartHabituel(NUITS.slice(0, 4), longue)).toBe(120);
+    expect(ecartHabituel(NUITS.slice(0, 3), longue)).toBeNull();
+    expect(ecartHabituel([...NUITS.slice(0, 3), nuitBlanche(), longue], longue)).toBeNull();
+    expect(ecartHabituel(NUITS, { ...longue, dateReveil: '2026-06-08' })).toBeNull();
+  });
+
+  test('une nuit exceptionnelle ne change pas l’habitude, et une nuit blanche ne se compare pas', () => {
+    expect(ecartHabituel([...NUITS.slice(1), nuit({ reveilFinal: '12:00', dateReveil: '2026-06-01' })], derniere('22:50'))).toBe(120);
+    expect(ecartHabituel(NUITS, nuitBlanche({ dateReveil: DEMAIN }))).toBeNull();
   });
 });

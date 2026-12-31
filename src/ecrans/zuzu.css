@@ -2,6 +2,15 @@
 .zuzu { overflow: visible; }
 .nid .zuzu { width: 240px; height: 240px; }
 
+.phrase { font-family: var(--rond); text-wrap: balance; }
+/* Ce que dit Zuzu. La pointe est un carré tourné, caché à moitié derrière la bulle. */
+.bulle { position: relative; max-width: 320px; padding: 10px 16px; border: 1px solid var(--bord); border-radius: 18px; background: var(--carte); text-align: center; }
+.carte .bulle { background: var(--fond); }
+.bulle .discret { margin-top: 2px; }
+.bulle::after { content: ''; position: absolute; width: 14px; height: 14px; background: inherit; border: solid var(--bord); transform: rotate(45deg); }
+.pointe-bas::after { bottom: -8px; left: calc(50% - 7px); border-width: 0 1px 1px 0; }
+.pointe-haut::after { top: -8px; right: 44px; border-width: 1px 0 0 1px; }
+
 /* Des gestes lents, qui s'arrêtent d'eux-mêmes. Aucun si l'iPhone demande de réduire les animations. */
 @media (prefers-reduced-motion: no-preference) {
   .zuzu-respire, .zuzu-etire, .zuzu-baille, .zuzu-vapeur { transform-box: fill-box; transform-origin: center bottom; }

@@ -2,6 +2,7 @@
 
 import type { Humeur, Parole } from '../domaine/zuzu';
 import { t } from '../textes';
+import { duree } from './format';
 import './zuzu.css';
 
 export const NORMALES = {
@@ -236,9 +237,18 @@ interface Props {
   sombre?: boolean;
 }
 
-/** Ce que dit Zuzu, entre guillemets. Jamais un conseil de santé : ils sont dans conseils.ts, avec leurs sources. */
-export function Phrase({ parole }: { parole: Parole | null }) {
-  return parole && <p className="phrase">{t.formats.citation(t.zuzu[parole])}</p>;
+/**
+ * Ce que dit Zuzu. Jamais un conseil de santé : ils sont dans conseils.ts, avec leurs sources.
+ * La pointe de la bulle va vers lui : en dessous d'elle à l'accueil, au-dessus dans Ma nuit.
+ */
+export function Bulle({ parole, ecart, pointe }: { parole: Parole | null; ecart: number | null; pointe: 'bas' | 'haut' }) {
+  if (parole === null) return null;
+  return (
+    <div className={`bulle pointe-${pointe}`}>
+      <p className="phrase">{t.zuzu[parole]}</p>
+      {ecart !== null && <p className="discret">{t.formats.ecart(duree(Math.abs(ecart)), ecart > 0)}</p>}
+    </div>
+  );
 }
 
 /** Décoratif : le texte à côté dit la même chose. */

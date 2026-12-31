@@ -108,15 +108,24 @@ export const fr = {
 
   /** Ce que dit Zuzu. Jamais de reproche, de peur, de comparaison ni de conseil de santé. */
   zuzu: {
-    'en-forme': 'Belle nuit. Je suis presque jaloux.',
-    calme: 'Une nuit tranquille. On émerge doucement.',
-    decoiffe: "Nuit compliquée. On y va doucement aujourd'hui.",
+    // Selon les heures dormies : les seuils et leurs études sont dans domaine/zuzu.ts.
+    blanche: "Nuit blanche. Aujourd'hui, on fait simple, et c'est déjà bien.",
+    'moins-de-3h': "Dur, dur. J'ai mis le lait dans l'arbre et mes noisettes au frigo.",
+    'moins-de-5h': 'Petite nuit. Je cherche mon bonnet, il est sur ma tête.',
+    'moins-de-6h': "Un peu court. Mon oreiller n'avait pas fini de me parler.",
+    'court-mais-bon': "Court, mais bon. J'en aurais bien repris un peu.",
+    'moins-de-7h': 'Presque ! Il manquait juste un dernier rêve.',
+    belle: 'Belle nuit. Je suis presque jaloux.',
+    tranquille: 'Une nuit tranquille. On émerge doucement.',
+    compliquee: "Assez d'heures, mais une nuit compliquée. On y va doucement aujourd'hui.",
+    'plus-de-9h': 'Plus de 9 h ! Tu commences à dormir comme un loir.',
     oubli: 'Content de te revoir. On note cette nuit ?',
     soir: "Mon oreiller et moi, on t'attend.",
   } satisfies Record<Parole, string>,
 
   formats: {
-    citation: (phrase: string) => `« ${phrase} »`,
+    /** Dans la bulle de Zuzu, sous son commentaire. */
+    ecart: (duree: string, enPlus: boolean) => `${duree} de ${enPlus ? 'plus' : 'moins'} que d'habitude`,
     minutes: (m: number) => `${m} min`,
     /** Une durée ou une heure : '7 h 05'. */
     heures: (h: number, minutes: string) => `${h} h ${minutes}`,

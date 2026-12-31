@@ -10,3 +10,5 @@ Format : `- [date] idée : pourquoi elle serait utile`
 - [2026-12-29] Vrai produit pour les ados : les textes sont maintenant faciles à lire, mais les durées et les conseils visent les adultes (7 h au moins). Il faudrait des durées par âge, avec leurs sources, et l'avis d'un professionnel de santé.
 - [2026-12-29] Demander « En forme ce matin ? » en plus de la qualité : utile pour savoir si la nuit suffit, mais un appui de plus chaque jour, pour une réponse sans doute proche de la qualité.
 - [2026-12-29] Comparer aussi chaque activité (YouTube et scroll séparés) et les jours avec ou sans obligation : tout est déjà dans le CSV. Dans l'app, chaque comparaison ajoutée augmente les fausses alertes.
+- [2026-12-31] Montrer le conseil « sommeil au volant » à l'accueil après une nuit de moins de 4 h : dans une étude sur des accidents de la route, c'est là que le risque était le plus élevé (https://doi.org/10.1093/sleep/zsy144). Ce serait un conseil avec sa source, pas une phrase de Zuzu.
+- [2026-12-31] Plusieurs phrases par durée, pour que Zuzu ne dise pas la même chose chaque matin.

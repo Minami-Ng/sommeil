@@ -51,10 +51,10 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `tendances.ts` : une ligne par jour pour les graphiques, moyennes, semaine / week-end
 - `comparaison.ts` : nuits avec et sans chaque facteur, et part du hasard dans l'écart
 - `exemple.ts` : nuits inventées pour essayer Tendances
-- `habitudes.ts` : heures habituelles pour préremplir la saisie, et sommeil prévu pour une heure de coucher
+- `habitudes.ts` : heures habituelles pour préremplir la saisie, sommeil prévu pour une heure de coucher, et écart d'une nuit avec d'habitude
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
 - `facteurs.ts` : les 2 facteurs personnalisables
-- `zuzu.ts` : humeur et paroles de Zuzu, palier de son nid
+- `zuzu.ts` : commentaire de Zuzu selon les heures dormies, son humeur, palier de son nid
 - `fabrique.ts` : nuits fictives, pour les tests et la page de test seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
@@ -274,7 +274,10 @@ Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un to
 - **Conseils de santé** : jamais dits par Zuzu, et gardés dans `conseils.ts`. Il y aura donc deux fichiers à traduire.
 - **Écran de nuit** : 31 mots au lieu de 43, sans rien dire de plus que le conseil « se-relever ».
 - **Réglages** : 1,09 écran à cause du slogan, seul à dépasser. Les autres longueurs n'ont pas changé.
-- **Humeur de Zuzu** : seulement la qualité ressentie, jamais une durée ni une heure. 4 ou 5 : en forme ; 3 : calme ; 1 ou 2 : décoiffé, avec une tasse. Jamais triste, fâché ni déçu. Même règle pour une nuit blanche. Pas répondu : calme, sans rien dire.
+- **Commentaire de Zuzu** (bulle, ajoutée le 31 décembre 2026 à la demande de l'utilisateur) : il dépend des heures dormies. Seuils : 3, 5, 6, 7 et 9 h, avec leurs études dans `zuzu.ts` ([Hirshkowitz 2015](https://doi.org/10.1016/j.sleh.2015.10.004), [Van Dongen 2003](https://doi.org/10.1093/sleep/26.2.117), [Belenky 2003](https://doi.org/10.1046/j.1365-2869.2003.00337.x), lues dans leurs résumés). Les études justifient les seuils, pas les phrases, qui sont des blagues. Elles valent pour les adultes.
+- **La qualité ressentie corrige le commentaire** : jamais « belle nuit » après une nuit mal dormie, et « court, mais bon » si l'utilisateur a bien dormi de 3 à 6 h.
+- **« De plus / de moins que d'habitude »** : comparé à la médiane des 14 nuits d'avant (`ecartHabituel`), à partir de 4 nuits dormies et de 30 min d'écart.
+- **Humeur de Zuzu** : la qualité ressentie. 4 ou 5 : en forme ; 3 ou pas répondu : calme ; 1 ou 2 : décoiffé, avec une tasse. Sous 5 h et après une nuit blanche, toujours décoiffé, pour aller avec ses mots (sauf « court, mais bon »). Jamais triste, fâché ni déçu.
 - **À l'accueil, dans l'ordre** : la nuit (`nuitEnCours`) il dort sans rien dire ; de la fin des écrans au coucher conseillé il bâille ; ensuite, sa réaction à la dernière nuit ; sans nuit notée, il dort et propose de la noter, et sa phrase remplace alors « Comment as-tu dormi ? ».
 - **« Mon oreiller et moi, on t'attend »** : pas dit quand le plan conseille d'attendre d'avoir sommeil, pour ne pas dire le contraire du conseil.
 - **Ma nuit** : la phrase seulement pour la dernière nuit, car « aujourd'hui » n'a pas de sens pour une nuit d'avant.

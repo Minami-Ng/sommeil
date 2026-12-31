@@ -4,7 +4,7 @@ body { margin: 0; background: #12162b; color: #f3ebdd; }
 main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; }
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 44px 0 12px; font-size: 1.25rem; }
-.gris { color: #b4b4c9; }
+.gris, .discret { color: #b4b4c9; }
 button { min-height: 44px; padding: 8px 16px; border: 1px solid #454f82; border-radius: 14px; background: #1d2340; color: inherit; font: inherit; cursor: pointer; }
 button[aria-pressed='true'] { background: #f6d98b; border-color: #f6d98b; color: #12162b; font-weight: 600; }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -28,4 +28,9 @@ figure .nid { max-width: 420px; margin: 0 auto; }
 .essai .reglages { display: grid; gap: 14px; text-align: left; }
 .essai p { margin: 0; }
 .essai input { display: block; width: 100%; accent-color: #f6d98b; }
-.parole { min-height: 1.45em; margin-top: 12px; }
+/* Dans l'app, ces couleurs viennent de styles.css. */
+:root { --carte: #12162b; --bord: #535d92; }
+.bulle p { margin: 0; }
+.parole { min-height: 92px; margin-bottom: 14px; display: grid; place-items: end center; }
+.commentaires { display: grid; gap: 14px; margin: 0; }
+.commentaires dd { margin: 0; }
