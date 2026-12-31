@@ -7,7 +7,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 **Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
-**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 4 sur 5 terminée : Zuzu et son nid sont dans l'app, l'ancien loir est retiré. Reste : 5) mise en ligne et test sur iPhone. Rien n'est publié avant l'accord de l'utilisateur.**
+**L'app s'appelle « Dozmo », avec Zuzu le loir. En ligne depuis le 31 décembre 2026. Reste : le test sur l'iPhone par l'utilisateur, puis la nouvelle icône.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -220,7 +220,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Mascotte** : Zuzu le loir, voir « Dozmo ». Jamais dans le formulaire (vitesse).
 - **Couleurs** : déclarées une seule fois, en haut de `styles.css`. La couleur de fond est aussi dans `index.html` et `vite.config.ts` : un test vérifie que les trois sont pareilles. Valeurs : voir « Dozmo ».
 - **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
-- **Nouvelle icône** : visible seulement après réinstallation, ce qui efface les données. Ordre à suivre : sauvegarder, supprimer, réinstaller, restaurer. Les couleurs et les textes, eux, arrivent sans réinstaller.
+- **Nouvelle icône et nouveau nom sous l'icône** : visibles seulement en réinstallant. Supprimer l'app efface ses données. Ordre à suivre : sauvegarder, installer la nouvelle à côté de l'ancienne, restaurer, comparer, et supprimer l'ancienne en dernier (deux icônes côte à côte : à confirmer sur l'iPhone). Dans Safari, ouvrir le site deux fois avant de l'ajouter : la première fois, il montre encore l'ancienne version, avec l'ancienne icône. Les couleurs et les textes, eux, arrivent sans réinstaller.
 
 ### Textes simples (après la V1)
 - **Les données ne changent pas** : mêmes champs, mêmes colonnes CSV, même format de sauvegarde. La qualité reste de 1 à 5, affichée de « Très mal » à « Très bien ».
