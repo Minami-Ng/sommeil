@@ -4,7 +4,7 @@ import type { Humeur, Parole } from '../domaine/zuzu';
 import { t } from '../textes';
 import './zuzu.css';
 
-const NORMALES = {
+export const NORMALES = {
   poil: '#a9754f',
   ombre: '#8c5d3c',
   queue: '#b9845c',
@@ -39,7 +39,7 @@ type Teintes = typeof NORMALES;
 
 const trait = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-function Etoile({ x, y, r, c }: { x: number; y: number; r: number; c: Teintes }) {
+export function Etoile({ x, y, r, c }: { x: number; y: number; r: number; c: Teintes }) {
   const points = Array.from({ length: 10 }, (_, i) => {
     const rayon = i % 2 ? r * 0.5 : r;
     const angle = (i * Math.PI) / 5 - Math.PI / 2;
@@ -65,7 +65,7 @@ function Bonnet({ c }: { c: Teintes }) {
 type Yeux = 'ouverts' | 'mi-clos' | 'lourds' | 'fermes';
 type Bouche = 'sourire' | 'douce' | 'grande' | 'baille';
 
-function Oeil({ x, yeux, c }: { x: number; yeux: Yeux; c: Teintes }) {
+export function Oeil({ x, yeux, c }: { x: number; yeux: Yeux; c: Teintes }) {
   if (yeux === 'fermes') return <path d={`M${x - 13} 4q13 12 26 0`} {...trait} stroke={c.noir} strokeWidth={5} />;
   // Des paupières bien rondes, à peine plus basses vers l'extérieur. Penchées vers l'intérieur, il a l'air fâché.
   const cote = Math.sign(x);
@@ -85,6 +85,14 @@ function Oeil({ x, yeux, c }: { x: number; yeux: Yeux; c: Teintes }) {
       )}
     </>
   );
+}
+
+export function Sourire({ c }: { c: Teintes }) {
+  return <path d="M-11 28q5.500 8 11 0 5.500 8 11 0" {...trait} stroke={c.bouche} strokeWidth="4" />;
+}
+
+export function Nez({ c }: { c: Teintes }) {
+  return <path d="M-7 15Q0 11 7 15 6 22 0 24-6 22-7 15Z" fill={c.bouche} stroke={c.bouche} strokeWidth="3" strokeLinejoin="round" />;
 }
 
 /** Tête centrée sur 0, 0. */
@@ -117,9 +125,9 @@ export function Tete({ yeux, bouche, c = NORMALES, bonnetDeTravers = false }: { 
           <ellipse cx="0" cy="49" rx="9" ry="6" fill={c.langue} />
         </g>
       )}
-      {bouche === 'sourire' && <path d="M-11 28q5.500 8 11 0 5.500 8 11 0" {...trait} stroke={c.bouche} strokeWidth="4" />}
+      {bouche === 'sourire' && <Sourire c={c} />}
       {bouche === 'douce' && <path d="M-10 30q10 9 20 0" {...trait} stroke={c.bouche} strokeWidth="4" />}
-      <path d="M-7 15Q0 11 7 15 6 22 0 24-6 22-7 15Z" fill={c.bouche} stroke={c.bouche} strokeWidth="3" strokeLinejoin="round" />
+      <Nez c={c} />
       {bonnetDeTravers ? (
         <>
           <path d="M-46-44L-58-72-38-60-36-86-20-64-8-84 2-58Z" fill={c.poil} stroke={c.poil} strokeWidth="6" strokeLinejoin="round" />
