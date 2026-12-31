@@ -1,7 +1,8 @@
-import './zuzu.css';
+// Zuzu, le loir. Quand il montre quoi : src/domaine/zuzu.ts.
 
-/** Zuzu, le loir. Il ne montre que ce que tu as ressenti : jamais triste, jamais fâché, jamais déçu. */
-export type Humeur = 'en-forme' | 'calme' | 'decoiffe' | 'endormi' | 'baille';
+import type { Humeur, Parole } from '../domaine/zuzu';
+import { t } from '../textes';
+import './zuzu.css';
 
 const NORMALES = {
   poil: '#a9754f',
@@ -225,6 +226,11 @@ interface Props {
   humeur: Humeur;
   /** Presque éteint et immobile, pour l'écran de nuit. */
   sombre?: boolean;
+}
+
+/** Ce que dit Zuzu, entre guillemets. Jamais un conseil de santé : ils sont dans conseils.ts, avec leurs sources. */
+export function Phrase({ parole }: { parole: Parole | null }) {
+  return parole && <p className="phrase">{t.formats.citation(t.zuzu[parole])}</p>;
 }
 
 /** Décoratif : le texte à côté dit la même chose. */

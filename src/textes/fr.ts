@@ -9,6 +9,7 @@ import type { ChampManquant } from '../domaine/brouillon';
 import type { FacteurFixe } from '../domaine/comparaison';
 import type { IdConseil } from '../domaine/conseils';
 import type { ApresReveil, AuLit, AvantLit, Cause, Etat } from '../domaine/types';
+import type { Parole } from '../domaine/zuzu';
 
 /** 1 -> '1 nuit' ; 12 -> '12 nuits' */
 const nuits = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
@@ -112,9 +113,10 @@ export const fr = {
     decoiffe: "Nuit compliquée. On y va doucement aujourd'hui.",
     oubli: 'Content de te revoir. On note cette nuit ?',
     soir: "Mon oreiller et moi, on t'attend.",
-  },
+  } satisfies Record<Parole, string>,
 
   formats: {
+    citation: (phrase: string) => `« ${phrase} »`,
     minutes: (m: number) => `${m} min`,
     /** Une durée ou une heure : '7 h 05'. */
     heures: (h: number, minutes: string) => `${h} h ${minutes}`,

@@ -24,3 +24,8 @@ figure .nid { max-width: 420px; margin: 0 auto; }
 .ecran-de-nuit p { margin: 0; }
 .ecran-de-nuit .zuzu { width: 150px; }
 .petits > div { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+.essai { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; align-items: center; text-align: center; }
+.essai .reglages { display: grid; gap: 14px; text-align: left; }
+.essai p { margin: 0; }
+.essai input { display: block; width: 100%; accent-color: #f6d98b; }
+.parole { min-height: 1.45em; margin-top: 12px; }

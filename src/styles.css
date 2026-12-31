@@ -189,12 +189,19 @@ nav button[aria-current='page'] { color: var(--accent); font-weight: 700; box-sh
 
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* La mascotte : un loir endormi. Décorative, elle ne réagit jamais aux nuits. */
-.loir { display: block; flex: none; width: 76px; height: auto; }
-.avec-loir h1 + p { margin-top: 4px; }
-.avec-loir { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+/* Zuzu, le loir. Ses dessins et ses gestes : src/ecrans/zuzu.css. */
+.marque + h1 + p { margin-top: 4px; }
+.scene { display: grid; justify-items: center; gap: 12px; margin-top: 8px; text-align: center; }
+.scene .nid { width: 256px; }
+.phrase { font-family: var(--rond); text-wrap: balance; }
+.avec-zuzu { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.avec-zuzu .zuzu { flex: none; width: 104px; }
 .vide { justify-items: center; text-align: center; padding: 28px 16px; }
-.vide .loir { width: 128px; }
+.vide .zuzu { width: 136px; }
+/* Dans Mes stats, tout petit et immobile : les graphiques passent avant. */
+.titre-stats { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 14px; }
+.titre-stats .zuzu { width: 44px; margin-block: -8px; }
+.titre-stats .zuzu * { animation: none; }
 
 /* Aujourd'hui */
 a { color: inherit; }
@@ -217,6 +224,7 @@ a { color: inherit; }
   font-size: 1.15rem;
 }
 .nuit > * { width: 100%; max-width: 420px; margin: 0 auto; }
+.nuit .zuzu { width: 132px; }
 .nuit button { margin-top: 18px; background: #000; border-color: #3a2f22; color: inherit; }
 body:has(.nuit) { background: #000; }
 

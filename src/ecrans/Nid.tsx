@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-
-/** Le nid de Zuzu. Il grandit avec le nombre de nuits notées, jamais avec leur qualité. */
-export type Palier = 'aucun' | 'feuille' | 'hamac' | 'cabane' | 'palais';
+import type { Palier } from '../domaine/zuzu';
 
 const BOIS = '#6d4c3d';
 const BOIS_CLAIR = '#8a6350';

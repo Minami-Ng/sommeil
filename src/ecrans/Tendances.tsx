@@ -19,9 +19,9 @@ import type { Contenu } from '../donnees/sauvegarde';
 import { t } from '../textes';
 import { Puce, Rangee, Riche } from './champs';
 import { Comparaisons, ComparaisonsEnChiffres } from './Comparaisons';
-import { Loir } from './Loir';
 import { dateCourte, duree, heure, jourCourt, jourEtDate, pourcent } from './format';
 import { Barre, Escalier, Graphique, Ligne, type Graduation } from './graphiques';
+import { Zuzu } from './Zuzu';
 
 interface Props extends Contenu {
   jour: DateLocale;
@@ -97,7 +97,10 @@ export function Tendances(props: Props) {
           </button>
         </div>
       )}
-      <h1>{t.stats.titre}</h1>
+      <div className="titre-stats">
+        <h1>{t.stats.titre}</h1>
+        {notees.length > 0 && <Zuzu humeur="endormi" />}
+      </div>
       <div className="puces periodes" role="group" aria-label={t.stats.periode}>
         {PERIODES.map((p) => (
           <Puce key={p} active={p === periode} onClick={() => setPeriode(p)}>
@@ -108,7 +111,7 @@ export function Tendances(props: Props) {
 
       {notees.length === 0 ? (
         <section className="carte vide">
-          <Loir />
+          <Zuzu humeur="endormi" />
           <p>{nuits.length === 0 ? t.stats.aucuneNuit : t.stats.aucuneSurPeriode}</p>
         </section>
       ) : (

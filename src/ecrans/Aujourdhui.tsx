@@ -4,14 +4,17 @@ import { raisonsDeConsulter } from '../domaine/consulter';
 import { NUITS_PROCHES_REQUISES, PAS } from '../domaine/plan';
 import { conseilDuSoir, heureSansEcran, type PlanDuSoir } from '../domaine/soir';
 import type { DateLocale, Heure } from '../domaine/types';
+import { palierDuNid, zuzuMaintenant } from '../domaine/zuzu';
 import type { Contenu } from '../donnees/sauvegarde';
 import { t } from '../textes';
 import { ListeDeSources, Riche, Slogan } from './champs';
-import { Loir } from './Loir';
 import { dateDuJour, duree, heure } from './format';
+import { Nid } from './Nid';
+import { Phrase, Zuzu } from './Zuzu';
 
 interface Props extends Contenu {
   jour: DateLocale;
+  heure: Heure;
   plan: PlanDuSoir;
   estLaNuit: boolean;
   saisir: () => void;
@@ -25,16 +28,40 @@ type Pret = Extract<PlanDuSoir, { etat: 'pret' }>;
 export function Aujourdhui(props: Props) {
   const { nuits, reglages, jour, plan, estLaNuit, saisir, ouvrirReglages, ouvrirEcranDeNuit } = props;
   const nuit = nuits.find((n) => n.dateReveil === jour);
+  const attendreSomnolence = plan.etat === 'pret' && plan.decision?.attendreSomnolence === true;
+  const zuzu = zuzuMaintenant({
+    heure: props.heure,
+    nombreDeNuits: nuits.length,
+    nuit,
+    estLaNuit,
+    soir: plan.etat === 'pret' ? { coucher: plan.cible.coucher, finDesEcrans: reglages.finDesEcrans, attendreSomnolence } : null,
+  });
+  const noter = (
+    <button type="button" className="principal" onClick={saisir}>
+      {t.aujourdhui.noter}
+    </button>
+  );
   return (
     <>
-      <header className="avec-loir">
-        <div>
-          <p className="marque">{t.app.nom}</p>
-          <h1>{dateDuJour(jour)}</h1>
-          {nuit && <p>{estDormie(nuit) ? t.aujourdhui.dormi(duree(tempsDeSommeil(nuit))) : t.aujourdhui.sansSommeil}</p>}
-        </div>
-        <Loir />
+      <header>
+        <p className="marque">{t.app.nom}</p>
+        <h1>{dateDuJour(jour)}</h1>
+        {nuit && <p>{estDormie(nuit) ? t.aujourdhui.dormi(duree(tempsDeSommeil(nuit))) : t.aujourdhui.sansSommeil}</p>}
       </header>
+      <div className="scene">
+        <Nid palier={palierDuNid(nuits.length)}>
+          <Zuzu humeur={zuzu.humeur} />
+        </Nid>
+        <Phrase parole={zuzu.parole} />
+        {/* Zuzu pose déjà la question : le bouton suffit. */}
+        {zuzu.parole === 'oubli' && noter}
+        {/* La nuit seulement, à la place de ses mots : il doit se trouver sans chercher. */}
+        {estLaNuit && nuits.length > 0 && (
+          <button type="button" className="lien" onClick={ouvrirEcranDeNuit}>
+            {t.aujourdhui.pasDeSommeil}
+          </button>
+        )}
+      </div>
       {nuits.length === 0 ? (
         <>
           <Bienvenue saisir={saisir} />
@@ -42,18 +69,10 @@ export function Aujourdhui(props: Props) {
         </>
       ) : (
         <>
-          {/* La nuit seulement, et tout en haut : il doit se trouver sans chercher. */}
-          {estLaNuit && (
-            <button type="button" className="lien" onClick={ouvrirEcranDeNuit}>
-              {t.aujourdhui.pasDeSommeil}
-            </button>
-          )}
-          {!nuit && (
+          {!nuit && zuzu.parole !== 'oubli' && (
             <section className="carte">
               <h2>{t.aujourdhui.commentDormi}</h2>
-              <button type="button" className="principal" onClick={saisir}>
-                {t.aujourdhui.noter}
-              </button>
+              {noter}
             </section>
           )}
           <section className="carte">
@@ -72,7 +91,7 @@ export function Aujourdhui(props: Props) {
             {plan.etat === 'pret' && (
               <CeSoir
                 plan={plan}
-                conseil={conseilDuSoir(nuits, plan.decision?.attendreSomnolence === true, jour)}
+                conseil={conseilDuSoir(nuits, attendreSomnolence, jour)}
                 sansEcran={heureSansEcran(plan.cible.coucher, reglages.finDesEcrans)}
                 but={reglages.coucherSouhaite!}
               />

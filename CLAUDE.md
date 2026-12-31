@@ -7,7 +7,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 **Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
-**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 3 sur 5 terminée : nom, couleurs, textes et icône. Reste : 4) Zuzu et son nid dans l'app, à la place de l'ancien loir, 5) mise en ligne et test sur iPhone. Rien n'est publié avant l'accord de l'utilisateur.**
+**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 4 sur 5 terminée : Zuzu et son nid sont dans l'app, l'ancien loir est retiré. Reste : 5) mise en ligne et test sur iPhone. Rien n'est publié avant l'accord de l'utilisateur.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -54,7 +54,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `habitudes.ts` : heures habituelles pour préremplir la saisie, et sommeil prévu pour une heure de coucher
 - `brouillon.ts` : état du formulaire du matin avant l'enregistrement
 - `facteurs.ts` : les 2 facteurs personnalisables
-- `fabrique.ts` : nuits fictives, pour les tests seulement
+- `zuzu.ts` : humeur et paroles de Zuzu, palier de son nid
+- `fabrique.ts` : nuits fictives, pour les tests et la page de test seulement
 
 `src/donnees/` : tout ce qui touche au stockage et aux fichiers.
 - `base.ts` : base Dexie `sommeil`, version 5 (tables `nuits` et `reglages`), avec ses migrations
@@ -71,7 +72,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 `src/images/IconeZuzu.tsx` : l'icône. `outils/icones.mjs` en tire les PNG de `public/`.
 
-`src/ecrans/Zuzu.tsx` (5 humeurs) et `Nid.tsx` (4 paliers) : la nouvelle mascotte, pas encore branchée. `src/images/loir.svg` et `Loir.tsx` : l'ancienne, à supprimer à l'étape 4. `essai-zuzu.html` et `src/essai/` : la page de test (`npm run dev`, puis `/essai-zuzu.html`), jamais mise en ligne.
+`src/ecrans/Zuzu.tsx` (5 humeurs), `Nid.tsx` (4 paliers) et `zuzu.css` (gestes) : les dessins de la mascotte. `essai-zuzu.html` et `src/essai/` : la page de test, pour essayer chaque humeur et chaque nid avec les vraies règles (`npm run dev`, puis `/essai-zuzu.html`). Jamais mise en ligne.
 
 `src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` la mise en forme des durées, heures et dates.
 
@@ -216,8 +217,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Gestes répétés** : ce qui ne dépend pas de la nuit choisie ne se recalcule pas quand le doigt glisse sur un graphique. Vérifié avec plus de 3 ans de nuits.
 
 ### Mascotte, couleurs et texte (après la V1)
-- **Mascotte** : un loir endormi, roulé en boule, dont la queue forme un croissant de lune. Toujours endormi : il ne réagit jamais aux nuits (ni triste, ni fier), pour ne pas culpabiliser.
-- **Où elle apparaît** : icône, haut d'Aujourd'hui, nuit enregistrée, Tendances sans nuit. Jamais dans le formulaire (vitesse), ni sur une nuit sans sommeil, ni sur l'écran de nuit (lumière).
+- **Mascotte** : Zuzu le loir, voir « Dozmo ». Jamais dans le formulaire (vitesse).
 - **Couleurs** : déclarées une seule fois, en haut de `styles.css`. La couleur de fond est aussi dans `index.html` et `vite.config.ts` : un test vérifie que les trois sont pareilles. Valeurs : voir « Dozmo ».
 - **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
 - **Nouvelle icône** : visible seulement après réinstallation, ce qui efface les données. Ordre à suivre : sauvegarder, supprimer, réinstaller, restaurer. Les couleurs et les textes, eux, arrivent sans réinstaller.
@@ -263,7 +263,7 @@ Demande de l'utilisateur : moins de mots, moins de choix, aucune répétition.
 - **Base et sauvegarde version 5** : les nuits ne changent pas. Les fichiers de version 1 à 4 se restaurent toujours.
 
 ### Dozmo (en cours)
-Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un ton. Remplace « toujours endormi » plus haut dès l'étape 4.
+Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un ton.
 - **Ne jamais renommer** : la base `sommeil`, la clé `sommeil-brouillons`, le champ `application: 'sommeil'` des sauvegardes, l'adresse du site. Sinon, les nuits deviennent introuvables. Un test le vérifie.
 - **Fichiers exportés** : `dozmo-….json` et `dozmo-….csv`. Les anciens `sommeil-….json` se restaurent toujours, car le nom du fichier n'est pas vérifié.
 - **Slogan** : « Sleep well. Wake up proud. », en anglais. Seulement à l'accueil avant la première nuit et en bas de Réglages, jamais à côté d'une nuit notée.
@@ -272,7 +272,14 @@ Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un to
 - **Conseils de santé** : jamais dits par Zuzu, et gardés dans `conseils.ts`. Il y aura donc deux fichiers à traduire.
 - **Écran de nuit** : 31 mots au lieu de 43, sans rien dire de plus que le conseil « se-relever ».
 - **Réglages** : 1,09 écran à cause du slogan, seul à dépasser. Les autres longueurs n'ont pas changé.
-- **Décidé pour l'étape 4** : qualité sans réponse = Zuzu calme, sans commentaire ; il bâille de la fin des écrans au coucher conseillé, puis dort sans rien dire ; nid calculé avec le nombre de nuits, sans changer la base ni afficher « plus que 3 nuits » ; sur l'écran de nuit, une silhouette immobile.
+- **Humeur de Zuzu** : seulement la qualité ressentie, jamais une durée ni une heure. 4 ou 5 : en forme ; 3 : calme ; 1 ou 2 : décoiffé, avec une tasse. Jamais triste, fâché ni déçu. Même règle pour une nuit blanche. Pas répondu : calme, sans rien dire.
+- **À l'accueil, dans l'ordre** : la nuit (`nuitEnCours`) il dort sans rien dire ; de la fin des écrans au coucher conseillé il bâille ; ensuite, sa réaction à la dernière nuit ; sans nuit notée, il dort et propose de la noter, et sa phrase remplace alors « Comment as-tu dormi ? ».
+- **« Mon oreiller et moi, on t'attend »** : pas dit quand le plan conseille d'attendre d'avoir sommeil, pour ne pas dire le contraire du conseil.
+- **Ma nuit** : la phrase seulement pour la dernière nuit, car « aujourd'hui » n'a pas de sens pour une nuit d'avant.
+- **Nid** : nombre total de nuits notées (1 feuille, 7 hamac, 21 cabane, 60 palais). Rien n'est enregistré : il ne recule que si l'utilisateur supprime des nuits. Ne jamais afficher combien il en manque, ni annoncer un nouveau nid : ce serait un badge.
+- **Mes stats** : Zuzu tout petit et immobile, les graphiques passent avant. Écran de nuit : presque éteint et immobile.
+- **Gestes** : lents, de 3 à 20 secondes puis plus rien. Aucun avec « Réduire les animations ».
+- **Longueurs** : inchangées, l'accueil tient toujours sur un écran de 812 px.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

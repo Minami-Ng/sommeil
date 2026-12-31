@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { efficacite, estDormie, tempsAuLit, tempsDeSommeil } from '../domaine/calculs';
 import { ajouterJours, dateValide } from '../domaine/temps';
 import type { DateLocale, Nuit } from '../domaine/types';
+import { zuzuApres } from '../domaine/zuzu';
 import { base } from '../donnees/base';
 import { lireBrouillon } from '../donnees/brouillons';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
 import { t } from '../textes';
 import { FormulaireNuit } from './FormulaireNuit';
-import { Loir } from './Loir';
 import { duree, heure, nomDeLaNuit, pourcent } from './format';
+import { Phrase, Zuzu } from './Zuzu';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -37,7 +38,7 @@ export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Pr
       <ChoixDeLaNuit date={date} aujourdhui={aujourdhui} onChange={choisirDate} />
       {nuit && !correction ? (
         <>
-          <Recapitulatif key={date} nuit={nuit} corriger={() => setCorrection(true)} />
+          <Recapitulatif key={date} nuit={nuit} derniere={date === jour} corriger={() => setCorrection(true)} />
           {rappel !== null && (
             <div className="carte">
               <p>
@@ -130,21 +131,30 @@ function Note({ texte }: { texte: string }) {
   );
 }
 
-function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void }) {
+function Recapitulatif({ nuit, derniere, corriger }: { nuit: Nuit; derniere: boolean; corriger: () => void }) {
   const [confirmer, setConfirmer] = useState(false);
   const taux = efficacite(nuit);
+  const { humeur, parole } = zuzuApres(nuit);
   return (
     <section className="carte">
-      {estDormie(nuit) ? (
-        <>
-          <div className="avec-loir">
-            <div>
-              <p className="discret">{t.resume.enregistree}</p>
+      <div className="avec-zuzu">
+        <div>
+          <p className="discret">{t.resume.enregistree}</p>
+          {estDormie(nuit) ? (
+            <>
               <p className="grand accueil">{duree(tempsDeSommeil(nuit))}</p>
               <p>{t.resume.deSommeil}</p>
-            </div>
-            <Loir />
-          </div>
+            </>
+          ) : (
+            <p className="grand">{t.resume.sansSommeil}</p>
+          )}
+        </div>
+        <Zuzu humeur={humeur} />
+      </div>
+      {/* « Aujourd'hui » n'aurait pas de sens pour une nuit d'avant. */}
+      {derniere && <Phrase parole={parole} />}
+      {estDormie(nuit) ? (
+        <>
           <dl>
             <dt>{t.resume.auLit}</dt>
             <dd>
@@ -172,13 +182,9 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
           )}
         </>
       ) : (
-        <>
-          <p className="discret">{t.resume.enregistree}</p>
-          <p className="grand">{t.resume.sansSommeil}</p>
-          <dl>
-            <Note texte={nuit.note} />
-          </dl>
-        </>
+        <dl>
+          <Note texte={nuit.note} />
+        </dl>
       )}
       <button type="button" onClick={corriger}>
         {t.resume.modifier}

@@ -53,6 +53,7 @@ export function App() {
           <Aujourdhui
             {...contenu}
             jour={jour}
+            heure={heure}
             plan={plan}
             estLaNuit={estLaNuit}
             saisir={() => aller('saisie')}
