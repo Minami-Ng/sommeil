@@ -17,6 +17,7 @@ import {
   type Reglages,
 } from '../domaine/types';
 import { estEnregistrable, verifierNuit } from '../domaine/verification';
+import { t } from '../textes';
 import { coucherDepuisAncienObjectif, type AncienObjectif } from './ancienBut';
 
 export const JOURS_ENTRE_SAUVEGARDES = 14;
@@ -58,13 +59,13 @@ export function lireSauvegarde(texte: string): Lecture {
   try {
     fichier = JSON.parse(texte);
   } catch {
-    return { ok: false, erreur: "Ce fichier n'est pas une sauvegarde lisible." };
+    return { ok: false, erreur: t.fichier.illisible };
   }
   if (!estObjet(fichier) || fichier.application !== 'sommeil' || !Array.isArray(fichier.nuits)) {
-    return { ok: false, erreur: "Ce fichier ne vient pas de l'app Sommeil." };
+    return { ok: false, erreur: t.fichier.autreApp };
   }
   if (!VERSIONS_LISIBLES.includes(fichier.version)) {
-    return { ok: false, erreur: "Cette sauvegarde vient d'une autre version de l'app." };
+    return { ok: false, erreur: t.fichier.autreVersion };
   }
   const version = fichier.version as number;
   const nuits: Nuit[] = [];
@@ -72,17 +73,17 @@ export function lireSauvegarde(texte: string): Lecture {
   for (const [i, brute] of fichier.nuits.entries()) {
     const nuit = lireNuit(brute, version);
     if (!nuit || !estEnregistrable(verifierNuit(nuit, '9999-12-31'))) {
-      const date = estObjet(brute) && typeof brute.dateReveil === 'string' ? brute.dateReveil : `n° ${i + 1}`;
-      return { ok: false, erreur: `La nuit ${date} est illisible. Rien n'a été modifié.` };
+      const date = estObjet(brute) && typeof brute.dateReveil === 'string' ? brute.dateReveil : t.fichier.numero(i + 1);
+      return { ok: false, erreur: t.fichier.nuitIllisible(date) };
     }
     if (dates.has(nuit.dateReveil)) {
-      return { ok: false, erreur: `La nuit ${nuit.dateReveil} est en double. Rien n'a été modifié.` };
+      return { ok: false, erreur: t.fichier.nuitEnDouble(nuit.dateReveil) };
     }
     dates.add(nuit.dateReveil);
     nuits.push(nuit);
   }
   const reglages = lireReglagesBruts(fichier.reglages, version);
-  if (!reglages) return { ok: false, erreur: "Les réglages sont illisibles. Rien n'a été modifié." };
+  if (!reglages) return { ok: false, erreur: t.fichier.reglagesIllisibles };
   return { ok: true, contenu: { nuits, reglages } };
 }
 

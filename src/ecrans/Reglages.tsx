@@ -10,8 +10,9 @@ import { oublierTousLesBrouillons } from '../donnees/brouillons';
 import { ecrireCSV } from '../donnees/csv';
 import { remettreFichier } from '../donnees/fichier';
 import { ecrireSauvegarde, lireSauvegarde, type Contenu } from '../donnees/sauvegarde';
-import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce, Rangee } from './champs';
-import { dateLongue, duree, heure, nuitsNotees } from './format';
+import { t } from '../textes';
+import { ChampTexte, Groupe, LigneHeure, ListeDeSources, OuiNon, Puce, Rangee, Slogan } from './champs';
+import { dateLongue, duree, heure } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -24,16 +25,16 @@ export function Reglages({ nuits, reglages, aujourdhui, jour, plan }: Props) {
   const { coucherSouhaite, finDesEcrans, facteursPersonnalises, signes } = reglages;
   return (
     <>
-      <h1>Réglages</h1>
+      <h1>{t.reglages.titre}</h1>
       <section className="carte">
         <LigneHeure
-          titre="Je veux dormir à"
-          aide="On y va petit à petit"
+          titre={t.reglages.but}
+          aide={t.reglages.butAide}
           valeur={coucherSouhaite ?? ''}
           onChange={(h) => void changerReglages({ coucherSouhaite: heureValide(h) ? h : null })}
         />
         {coucherSouhaite && <Prevision nuits={nuits} coucher={coucherSouhaite} jour={jour} />}
-        <Groupe titre="Écrans éteints avant de dormir">
+        <Groupe titre={t.reglages.finDesEcrans}>
           {FINS_DES_ECRANS.map((m) => (
             <Puce key={m} active={finDesEcrans === m} onClick={() => void changerReglages({ finDesEcrans: m })}>
               {duree(m)}
@@ -43,27 +44,27 @@ export function Reglages({ nuits, reglages, aujourdhui, jour, plan }: Props) {
       </section>
       <Sauvegarde nuits={nuits} reglages={reglages} aujourdhui={aujourdhui} />
       <section className="carte liste">
-        <Rangee titre="Mes questions du matin">
+        <Rangee titre={t.reglages.mesQuestions}>
           <MesFacteurs facteurs={facteursPersonnalises} />
         </Rangee>
-        <Rangee titre="Ma santé">
+        <Rangee titre={t.reglages.sante}>
           <QuandConsulter signes={signes} />
         </Rangee>
-        <Rangee titre="Une alarme pour le soir">
+        <Rangee titre={t.reglages.alarme}>
           <AideAlarme heureAlarme={plan.etat === 'pret' ? heureSansEcran(plan.cible.coucher, finDesEcrans) : null} />
         </Rangee>
-        <Rangee titre="Exporter ou supprimer">
-          <p className="discret">Un tableau CSV, pour Excel, Power BI ou Python. Ce n'est pas une sauvegarde.</p>
+        <Rangee titre={t.reglages.exporterOuSupprimer}>
+          <p className="discret">{t.reglages.csvAide}</p>
           <button
             type="button"
             disabled={nuits.length === 0}
-            onClick={() => void remettreFichier(`sommeil-${aujourdhui}.csv`, ecrireCSV(nuits, facteursPersonnalises), 'text/csv')}
+            onClick={() => void remettreFichier(nomDeFichier(aujourdhui, 'csv'), ecrireCSV(nuits, facteursPersonnalises), 'text/csv')}
           >
-            Exporter mes nuits
+            {t.reglages.exporter}
           </button>
           <Effacement nombre={nuits.length} />
         </Rangee>
-        <Rangee titre="Sources des conseils">
+        <Rangee titre={t.reglages.sources}>
           {Object.values<Conseil>(CONSEILS).map((c) => (
             <div key={c.nom}>
               <h3>{c.nom}</h3>
@@ -72,11 +73,15 @@ export function Reglages({ nuits, reglages, aujourdhui, jour, plan }: Props) {
           ))}
         </Rangee>
       </section>
+      <Slogan avecNom />
     </>
   );
 }
 
 const FINS_DES_ECRANS = [45, 60, 90, 120];
+
+/** 'dozmo-2026-12-31.json'. Les fichiers « sommeil-… » d'avant se restaurent toujours : le nom n'est pas vérifié. */
+const nomDeFichier = (jour: DateLocale, type: 'json' | 'csv') => `${t.app.nom.toLowerCase()}-${jour}.${type}`;
 
 /** Montre tout de suite ce que donne l'heure choisie : l'app ne laisse pas viser trop court sans le dire. */
 function Prevision({ nuits, coucher, jour }: { nuits: Contenu['nuits']; coucher: Heure; jour: DateLocale }) {
@@ -85,14 +90,12 @@ function Prevision({ nuits, coucher, jour }: { nuits: Contenu['nuits']; coucher:
   const { reveil, minutes, coucherConseille } = prevu;
   return (
     <>
-      <p className="discret">
-        Avec ton réveil habituel ({heure(reveil)}), ça fait environ {duree(minutes)} de sommeil.
-      </p>
+      <p className="discret">{t.reglages.prevision(heure(reveil), duree(minutes))}</p>
       {minutes < SOMMEIL_MINIMUM && (
         <div className="confirmation">
-          <p>C'est peu : 7 h au moins sont conseillées aux adultes.</p>
+          <p>{t.reglages.tropPeu}</p>
           <button type="button" onClick={() => void changerReglages({ coucherSouhaite: coucherConseille })}>
-            Choisir {heure(coucherConseille)}
+            {t.reglages.choisir(heure(coucherConseille))}
           </button>
         </div>
       )}
@@ -103,13 +106,13 @@ function Prevision({ nuits, coucher, jour }: { nuits: Contenu['nuits']; coucher:
 function AideAlarme({ heureAlarme }: { heureAlarme: Heure | null }) {
   return (
     <>
-      <p>L'app ne peut pas sonner, mais ton iPhone oui. Dans l'app Horloge :</p>
+      <p>{t.reglages.alarmeIntro}</p>
       <ol>
-        <li>Touche Alarmes, puis +.</li>
-        <li>Choisis {heureAlarme ? heure(heureAlarme) : "l'heure où tu éteins tes écrans"}.</li>
-        <li>Dans Récurrence, coche tous les jours.</li>
+        {t.reglages.alarmeEtapes(heureAlarme && heure(heureAlarme)).map((etape) => (
+          <li key={etape}>{etape}</li>
+        ))}
       </ol>
-      <p className="discret">Quand ton heure de coucher change, change aussi l'alarme.</p>
+      <p className="discret">{t.reglages.alarmeSuite}</p>
     </>
   );
 }
@@ -118,16 +121,16 @@ function QuandConsulter({ signes }: { signes: Signes }) {
   const changer = (modifs: Partial<Signes>) => void changerReglages((r) => ({ signes: { ...r.signes, ...modifs } }));
   return (
     <>
-      <p className="discret">Facultatif. L'app te dira s'il vaut mieux en parler à un médecin.</p>
+      <p className="discret">{t.reglages.santeAide}</p>
       <OuiNon
-        titre="Ronfles-tu fort, ou ta respiration s'arrête-t-elle la nuit ?"
+        titre={t.reglages.respiration}
         valeur={signes.respiration}
         onChange={(v) => changer({ respiration: v })}
       >
         <p>{CONSEILS['consulter-respiration'].pourquoi}</p>
       </OuiNon>
       <OuiNon
-        titre="As-tu parfois sommeil au volant ?"
+        titre={t.reglages.volant}
         valeur={signes.somnolenceVolant}
         onChange={(v) => changer({ somnolenceVolant: v })}
       >
@@ -145,9 +148,9 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Omit<Props, 'jour' | 'plan'
   // Le fichier est fabriqué sans attente : Safari n'autorise le partage que juste après l'appui.
   const exporterJSON = async () => {
     const texte = ecrireSauvegarde({ nuits, reglages }, aujourdhui);
-    if (await remettreFichier(`sommeil-${aujourdhui}.json`, texte, 'application/json')) {
+    if (await remettreFichier(nomDeFichier(aujourdhui, 'json'), texte, 'application/json')) {
       await changerReglages({ derniereSauvegarde: aujourdhui });
-      setMessage({ texte: `Sauvegarde créée : ${nuitsNotees(nuits.length)}. Vérifie que tu retrouves bien le fichier.` });
+      setMessage({ texte: t.reglages.sauvegardeCreee(nuits.length) });
     }
   };
   const ouvrirFichier = async (fichier: File | undefined) => {
@@ -162,10 +165,10 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Omit<Props, 'jour' | 'plan'
     try {
       await restaurer(contenu);
       oublierTousLesBrouillons();
-      setMessage({ texte: `${nuitsNotees(contenu.nuits.length)} : tout est revenu.` });
+      setMessage({ texte: t.reglages.restauree(contenu.nuits.length) });
       setARestaurer(null);
     } catch {
-      setMessage({ texte: "La restauration a échoué. Tes données actuelles n'ont pas changé.", erreur: true });
+      setMessage({ texte: t.reglages.restaurationRatee, erreur: true });
     }
   };
 
@@ -174,22 +177,22 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Omit<Props, 'jour' | 'plan'
 
   return (
     <section className="carte">
-      <h2>Mes nuits</h2>
+      <h2>{t.reglages.mesNuits}</h2>
       <p className="discret">
         {nuits.length === 0
-          ? 'Aucune nuit notée.'
-          : `${nuitsNotees(nuits.length)}, seulement sur cet appareil.${durable === false ? ' Il peut les effacer pour faire de la place.' : ''}`}{' '}
-        {reglages.derniereSauvegarde && `Sauvegarde du ${dateLongue(reglages.derniereSauvegarde)}.`}
+          ? t.reglages.aucuneNuit
+          : t.reglages.surCetAppareil(nuits.length) + (durable === false ? t.reglages.peutEffacer : '')}{' '}
+        {reglages.derniereSauvegarde && t.reglages.sauvegardeDu(dateLongue(reglages.derniereSauvegarde))}
       </p>
       <div className="cote-a-cote egaux">
         <button type="button" className="principal" disabled={nuits.length === 0} onClick={() => void exporterJSON()}>
-          Sauvegarder
+          {t.reglages.sauvegarder}
         </button>
         <label className="bouton">
-          Restaurer
+          {t.reglages.restaurer}
           <input
             type="file"
-            aria-label="Restaurer une sauvegarde"
+            aria-label={t.reglages.restaurerLu}
             accept=".json,application/json"
             onChange={(e) => {
               void ouvrirFichier(e.target.files?.[0]);
@@ -201,22 +204,18 @@ function Sauvegarde({ nuits, reglages, aujourdhui }: Omit<Props, 'jour' | 'plan'
       {aRestaurer && (
         <div className="confirmation">
           <p>
-            Ce fichier contient {nuitsNotees(aRestaurer.nuits.length)}
-            {aRestaurer.reglages.derniereSauvegarde && ` (sauvegarde du ${dateLongue(aRestaurer.reglages.derniereSauvegarde)})`}.
-            {nuits.length > 0 && ' Il remplacera tout ce qui est sur cet appareil.'}
+            {t.reglages.contenu(
+              aRestaurer.nuits.length,
+              aRestaurer.reglages.derniereSauvegarde && dateLongue(aRestaurer.reglages.derniereSauvegarde),
+            )}
+            {nuits.length > 0 && t.reglages.remplacera}
           </p>
-          {perdues > 0 && (
-            <p className="attention">
-              {perdues > 1
-                ? `${perdues} nuits notées ici ne sont pas dans le fichier : tu vas les perdre.`
-                : 'Une nuit notée ici n’est pas dans le fichier : tu vas la perdre.'}
-            </p>
-          )}
+          {perdues > 0 && <p className="attention">{t.reglages.perdues(perdues)}</p>}
           <button type="button" className={perdues > 0 ? 'danger' : 'principal'} onClick={() => void confirmerRestauration(aRestaurer)}>
-            Restaurer
+            {t.reglages.restaurer}
           </button>
           <button type="button" onClick={() => setARestaurer(null)}>
-            Annuler
+            {t.commun.annuler}
           </button>
         </div>
       )}
@@ -242,15 +241,13 @@ function MesFacteurs({ facteurs }: { facteurs: FacteurPersonnalise[] }) {
   const cases: (FacteurPersonnalise | null)[] = [...actifs, ...Array(FACTEURS_MAX).fill(null)].slice(0, FACTEURS_MAX);
   return (
     <>
-      <p className="discret">
-        Deux questions oui / non au maximum, pour comparer tes nuits. Vider une case garde tes anciennes réponses.
-      </p>
+      <p className="discret">{t.reglages.mesQuestionsAide}</p>
       {cases.map((f, i) => (
         <ChampTexte
           key={f ? f.id : `vide-${i}-${actifs.length}`}
-          titre={`Question ${i + 1}`}
+          titre={t.reglages.question(i + 1)}
           valeur={f?.nom ?? ''}
-          exemple="Par exemple : lecture au lit"
+          exemple={t.reglages.questionExemple}
           onChange={(v) => void enregistrer(f?.id ?? null, v)}
         />
       ))}
@@ -264,9 +261,7 @@ function Effacement({ nombre }: { nombre: number }) {
     <>
       {confirmer ? (
         <div className="confirmation">
-          <p>
-            Supprimer {nuitsNotees(nombre)} et tes réglages ? Sans fichier de sauvegarde, tu ne pourras pas les récupérer.
-          </p>
+          <p>{t.reglages.confirmer(nombre)}</p>
           <button
             type="button"
             className="danger"
@@ -276,15 +271,15 @@ function Effacement({ nombre }: { nombre: number }) {
               setConfirmer(false);
             }}
           >
-            Tout supprimer
+            {t.reglages.confirmerBouton}
           </button>
           <button type="button" onClick={() => setConfirmer(false)}>
-            Annuler
+            {t.commun.annuler}
           </button>
         </div>
       ) : (
         <button type="button" onClick={() => setConfirmer(true)}>
-          Supprimer toutes mes données…
+          {t.reglages.toutSupprimer}
         </button>
       )}
     </>

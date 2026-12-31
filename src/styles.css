@@ -1,20 +1,20 @@
-/* Couleurs tirées de la mascotte : la nuit prune, le ventre crème, le pelage abricot. Un seul accent. */
+/* Les couleurs de Dozmo : bleu nuit, texte crème, un seul accent jaune pâle, celui des étoiles du bonnet. */
 :root {
   color-scheme: dark;
-  --fond: #14101b;
-  --carte: #1f1829;
-  --bouton: #2c2339;
-  --bord: #4a3d5c;
-  --texte: #ede2d6;
-  --discret: #b0a3b8;
-  --accent: #e8a970;
-  --sur-accent: #2a1710;
+  --fond: #12162b;
+  --carte: #1d2340;
+  --bouton: #2b335c;
+  --bord: #535d92;
+  --texte: #f3ebdd;
+  --discret: #b4b4c9;
+  --accent: #f6d98b;
+  --sur-accent: #12162b;
   --erreur: #ff94a0;
-  /* Graphiques. Les deux familles de causes gardent leur couleur partout ; couple contrôlé pour les daltoniens. */
+  /* Graphiques. Les deux familles de causes gardent leur couleur partout ; trio contrôlé pour les daltoniens. */
   --occupe: #cf8540;
   --endormissement: #7b93ea;
-  --neutre: #857a92;
-  --grille: #362b45;
+  --neutre: #74738a;
+  --grille: #323a62;
   --nav: 60px;
   /* Police arrondie de l'iPhone (SF Rounded), pour les titres, les chiffres et les boutons. Ailleurs : police du système. */
   --rond: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
@@ -45,6 +45,9 @@ h3.serre { margin: 0; }
 .lien.serre { margin-block: -8px; }
 p { margin: 0; }
 main > h1 { margin: 8px 0 14px; }
+.marque { font-family: var(--rond); font-weight: 700; color: var(--accent); }
+.slogan { margin-top: 16px; text-align: center; color: var(--discret); font-size: 0.9rem; }
+.slogan b { font-family: var(--rond); color: var(--accent); }
 
 .discret { color: var(--discret); font-size: 0.9rem; }
 .erreur { color: var(--erreur); }

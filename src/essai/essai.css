@@ -9,7 +9,6 @@ button { min-height: 44px; padding: 8px 16px; border: 1px solid #454f82; border-
 button[aria-pressed='true'] { background: #f6d98b; border-color: #f6d98b; color: #12162b; font-weight: 600; }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; }
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-top: 14px; }
-.grille.large { grid-template-columns: repeat(2, 1fr); }
 .grille.nids { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 figure { margin: 0; padding: 18px; border-radius: 20px; background: #1d2340; }
 figcaption { display: grid; gap: 2px; margin-top: 12px; }
@@ -17,8 +16,6 @@ figcaption b + :not(span) { display: inline; }
 figure .nid { max-width: 420px; margin: 0 auto; }
 .icone { width: 60px; border-radius: 14px; overflow: hidden; margin: 0 auto 5px; }
 .icone svg { display: block; width: 100%; }
-.icone.grande { width: min(100%, 200px); border-radius: 22.5%; }
-.icone.grande + figcaption { text-align: center; }
 .telephones { display: flex; flex-wrap: wrap; gap: 14px; }
 .accueil-iphone { display: flex; gap: 26px; padding: 26px 34px; border-radius: 24px; font-size: 12px; text-align: center; }
 .accueil-iphone.sombre { background: linear-gradient(160deg, #0b0b12, #24243a); color: #fff; }

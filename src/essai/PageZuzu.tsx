@@ -5,13 +5,14 @@ import { useState } from 'react';
 import { Nid, type Palier } from '../ecrans/Nid';
 import { Zuzu, type Humeur } from '../ecrans/Zuzu';
 import { IconeZuzu } from '../images/IconeZuzu';
+import { t } from '../textes';
 
 const HUMEURS: { humeur: Humeur; nom: string; quand: string; phrase: string }[] = [
-  { humeur: 'en-forme', nom: 'En forme', quand: 'Qualité 4 ou 5', phrase: 'Belle nuit. Je suis presque jaloux.' },
-  { humeur: 'calme', nom: 'Calme', quand: 'Qualité 3', phrase: 'Une nuit tranquille. On émerge doucement.' },
-  { humeur: 'decoiffe', nom: 'Décoiffé', quand: 'Qualité 1 ou 2', phrase: 'Nuit compliquée. On y va doucement aujourd’hui.' },
-  { humeur: 'endormi', nom: 'Endormi', quand: 'Aucune nuit notée ce matin', phrase: 'Content de te revoir. On note cette nuit ?' },
-  { humeur: 'baille', nom: 'Il bâille', quand: 'Le soir', phrase: 'Mon oreiller et moi, on t’attend.' },
+  { humeur: 'en-forme', nom: 'En forme', quand: 'Qualité 4 ou 5', phrase: t.zuzu['en-forme'] },
+  { humeur: 'calme', nom: 'Calme', quand: 'Qualité 3', phrase: t.zuzu.calme },
+  { humeur: 'decoiffe', nom: 'Décoiffé', quand: 'Qualité 1 ou 2', phrase: t.zuzu.decoiffe },
+  { humeur: 'endormi', nom: 'Endormi', quand: 'Aucune nuit notée ce matin', phrase: t.zuzu.oubli },
+  { humeur: 'baille', nom: 'Il bâille', quand: 'Le soir', phrase: t.zuzu.soir },
 ];
 
 const NIDS: { palier: Palier; nom: string }[] = [
@@ -21,18 +22,13 @@ const NIDS: { palier: Palier; nom: string }[] = [
   { palier: 'palais', nom: 'Dès 60 nuits : un palais dans les arbres' },
 ];
 
-const ICONES = [
-  { nom: 'A', endormi: false, texte: 'yeux ouverts' },
-  { nom: 'B', endormi: true, texte: 'endormi' },
-];
-
 export function PageZuzu() {
   const [humeur, setHumeur] = useState<Humeur>('baille');
   const [fois, setFois] = useState(0);
   return (
     <main>
       <h1>Zuzu, page de test</h1>
-      <p className="gris">Rien n'est encore dans ton app. Dis-moi ce que tu veux garder ou changer.</p>
+      <p className="gris">Zuzu et ses nids ne sont pas encore dans ton app. Dis-moi ce que tu veux garder ou changer.</p>
 
       <h2>1. Ses 5 humeurs</h2>
       <button type="button" onClick={() => setFois(fois + 1)}>
@@ -71,30 +67,15 @@ export function PageZuzu() {
       </div>
 
       <h2>3. L'icône</h2>
-      <div className="grille large">
-        {ICONES.map((i) => (
-          <figure key={i.nom}>
-            <div className="icone grande">
-              <IconeZuzu endormi={i.endormi} />
-            </div>
-            <figcaption>
-              <b>Icône {i.nom}</b> {i.texte}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <p>À la taille de l'iPhone, sur un fond d'écran sombre puis clair :</p>
       <div className="telephones">
         {['sombre', 'clair'].map((fond) => (
           <div key={fond} className={`accueil-iphone ${fond}`}>
-            {ICONES.map((i) => (
-              <div key={i.nom}>
-                <div className="icone">
-                  <IconeZuzu endormi={i.endormi} />
-                </div>
-                Dozmo
+            <div>
+              <div className="icone">
+                <IconeZuzu />
               </div>
-            ))}
+              {t.app.nom}
+            </div>
           </div>
         ))}
       </div>

@@ -5,9 +5,10 @@ import type { DateLocale, Nuit } from '../domaine/types';
 import { base } from '../donnees/base';
 import { lireBrouillon } from '../donnees/brouillons';
 import { rappelSauvegarde, type Contenu } from '../donnees/sauvegarde';
+import { t } from '../textes';
 import { FormulaireNuit } from './FormulaireNuit';
 import { Loir } from './Loir';
-import { NOMS_APRES_REVEIL, NOMS_AU_LIT, NOMS_AVANT_LIT, NOMS_CAUSES, NOMS_ETATS, QUALITES, duree, heure, nomDeLaNuit, pourcent } from './format';
+import { duree, heure, nomDeLaNuit, pourcent } from './format';
 
 interface Props extends Contenu {
   aujourdhui: DateLocale;
@@ -40,12 +41,10 @@ export function Saisie({ nuits, reglages, aujourdhui, jour, ouvrirReglages }: Pr
           {rappel !== null && (
             <div className="carte">
               <p>
-                {reglages.derniereSauvegarde
-                  ? `Ta dernière sauvegarde date d'il y a ${rappel} jours.`
-                  : 'Tes nuits sont seulement sur cet appareil. Fais une sauvegarde pour ne pas les perdre.'}
+                {reglages.derniereSauvegarde ? t.resume.rappel(rappel) : t.resume.jamaisSauvegarde}
               </p>
               <button type="button" onClick={ouvrirReglages}>
-                Faire une sauvegarde
+                {t.resume.sauvegarder}
               </button>
             </div>
           )}
@@ -73,7 +72,7 @@ function ChoixDeLaNuit(props: { date: DateLocale; aujourdhui: DateLocale; onChan
   const { jours, dates } = nomDeLaNuit(date);
   return (
     <header className="date">
-      <button type="button" aria-label="Nuit précédente" onClick={() => onChange(ajouterJours(date, -1))}>
+      <button type="button" aria-label={t.nuit.precedente} onClick={() => onChange(ajouterJours(date, -1))}>
         ‹
       </button>
       <div className="date-choix">
@@ -81,7 +80,7 @@ function ChoixDeLaNuit(props: { date: DateLocale; aujourdhui: DateLocale; onChan
         <p className="discret">{dates}</p>
         <input
           type="date"
-          aria-label="Choisir une autre nuit, par la date du réveil"
+          aria-label={t.nuit.choisirDate}
           value={date}
           max={aujourdhui}
           onClick={(e) => {
@@ -96,7 +95,7 @@ function ChoixDeLaNuit(props: { date: DateLocale; aujourdhui: DateLocale; onChan
       </div>
       <button
         type="button"
-        aria-label="Nuit suivante"
+        aria-label={t.nuit.suivante}
         disabled={date >= aujourdhui}
         onClick={() => onChange(ajouterJours(date, 1))}
       >
@@ -125,7 +124,7 @@ function Note({ texte }: { texte: string }) {
   if (texte.trim() === '') return null;
   return (
     <>
-      <dt>Ta note</dt>
+      <dt>{t.resume.note}</dt>
       <dd className="note-libre">{texte.trim()}</dd>
     </>
   );
@@ -140,65 +139,63 @@ function Recapitulatif({ nuit, corriger }: { nuit: Nuit; corriger: () => void })
         <>
           <div className="avec-loir">
             <div>
-              <p className="discret">Nuit enregistrée</p>
+              <p className="discret">{t.resume.enregistree}</p>
               <p className="grand accueil">{duree(tempsDeSommeil(nuit))}</p>
-              <p>de sommeil</p>
+              <p>{t.resume.deSommeil}</p>
             </div>
             <Loir />
           </div>
           <dl>
-            <dt>Au lit</dt>
+            <dt>{t.resume.auLit}</dt>
             <dd>
               {heure(nuit.miseAuLit)} → {heure(nuit.sortieDuLit)}
             </dd>
-            <dt>Pour t'endormir</dt>
+            <dt>{t.resume.endormissement}</dt>
             <dd>{duree(nuit.minutesEndormissement)}</dd>
             {nuit.qualite !== null && (
               <>
-                <dt>Ton avis</dt>
-                <dd>{QUALITES[nuit.qualite - 1]}</dd>
+                <dt>{t.resume.qualite}</dt>
+                <dd>{t.reponses.qualites[nuit.qualite - 1]}</dd>
               </>
             )}
-            <Reponses titre="Avant le lit" choix={nuit.avantLit} noms={NOMS_AVANT_LIT} />
-            <Reponses titre="Au lit, le soir" choix={nuit.auLit} noms={NOMS_AU_LIT} />
-            <Reponses titre="Ton état" choix={nuit.etats} noms={NOMS_ETATS} />
-            <Reponses titre="Au lit, le matin" choix={nuit.apresReveil} noms={NOMS_APRES_REVEIL} />
+            <Reponses titre={t.resume.avantLit} choix={nuit.avantLit} noms={t.reponses.avantLit} />
+            <Reponses titre={t.resume.auLitLeSoir} choix={nuit.auLit} noms={t.reponses.auLit} />
+            <Reponses titre={t.resume.etats} choix={nuit.etats} noms={t.reponses.etats} />
+            <Reponses titre={t.resume.auLitLeMatin} choix={nuit.apresReveil} noms={t.reponses.apresReveil} />
             {/* Nuits notées avant les questions actuelles. */}
-            <Reponses titre="Retard le soir" choix={nuit.causes} noms={NOMS_CAUSES} />
-            <Reponses titre="Retard le matin" choix={nuit.raisonsLever} noms={{ ...NOMS_APRES_REVEIL, rien: 'Rien' }} />
+            <Reponses titre={t.resume.retardSoir} choix={nuit.causes} noms={t.reponses.causes} />
+            <Reponses titre={t.resume.retardMatin} choix={nuit.raisonsLever} noms={{ ...t.reponses.apresReveil, rien: t.resume.retardMatinRien }} />
             <Note texte={nuit.note} />
           </dl>
           {taux !== null && (
-            <p className="discret">
-              Tu as passé {duree(tempsAuLit(nuit))} au lit, et tu as dormi {pourcent(taux)} de ce temps.
-            </p>
+            <p className="discret">{t.resume.partDormie(duree(tempsAuLit(nuit)), pourcent(taux))}</p>
           )}
         </>
       ) : (
         <>
-          <p className="discret">Nuit enregistrée</p>
-          <p className="grand">Nuit sans sommeil</p>
+          <p className="discret">{t.resume.enregistree}</p>
+          <p className="grand">{t.resume.sansSommeil}</p>
           <dl>
             <Note texte={nuit.note} />
           </dl>
         </>
       )}
       <button type="button" onClick={corriger}>
-        Modifier cette nuit
+        {t.resume.modifier}
       </button>
       {confirmer ? (
         <div className="confirmation">
-          <p>Supprimer cette nuit ? Tu ne pourras pas la récupérer.</p>
+          <p>{t.resume.confirmer}</p>
           <button type="button" className="danger" onClick={() => void base.nuits.delete(nuit.dateReveil)}>
-            Supprimer
+            {t.commun.supprimer}
           </button>
           <button type="button" onClick={() => setConfirmer(false)}>
-            Annuler
+            {t.commun.annuler}
           </button>
         </div>
       ) : (
         <button type="button" className="lien" onClick={() => setConfirmer(true)}>
-          Supprimer cette nuit
+          {t.resume.supprimer}
         </button>
       )}
     </section>

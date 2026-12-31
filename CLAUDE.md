@@ -1,11 +1,13 @@
-# Sommeil : app personnelle de suivi du sommeil
+# Dozmo : app personnelle de suivi du sommeil
+
+Le dépôt, l'adresse du site et la base de données s'appellent toujours `sommeil` : voir « Dozmo ».
 
 PWA (site installable sur l'écran d'accueil) pour un seul utilisateur, surtout sur iPhone, saisie manuelle.
 La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en moins de 60 secondes.
 
 **Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
-**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 2 sur 5 : dessins à valider sur la page de test (`npm run dev`, puis `/essai-zuzu.html`). L'app elle-même n'a pas encore changé. Ne jamais renommer la base `sommeil`, les clés de stockage, ni l'adresse du site.**
+**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 3 sur 5 terminée : nom, couleurs, textes et icône. Reste : 4) Zuzu et son nid dans l'app, à la place de l'ancien loir, 5) mise en ligne et test sur iPhone. Rien n'est publié avant l'accord de l'utilisateur.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -33,7 +35,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `npm run test:detail` : pareil, avec le nom de chaque test
 - `npm run types` : vérifier les types
 - `npm run build` : fabriquer la version à mettre en ligne
-- `npm run icones` : refaire les 3 icônes PNG après un changement de `src/images/loir.svg` (utilise Edge, sous Windows)
+- `npm run icones` : refaire les 3 icônes PNG après un changement de `src/images/IconeZuzu.tsx` (utilise Edge, sous Windows)
 
 ## Organisation du code
 `src/domaine/` : la logique, en fonctions pures testées, sans lien avec l'affichage ni la base.
@@ -63,11 +65,15 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `exemple.ts` : base séparée `sommeil-exemple`, créée à l'ouverture de l'exemple et effacée à sa fermeture
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
 
-`src/images/loir.svg` : la mascotte, seule source du dessin (icône et écrans). `outils/icones.mjs` en tire les PNG de `public/`.
+`src/textes/` : tous les textes.
+- `fr.ts` : le français, rangé par écran. Un texte à changer se change ici, nulle part ailleurs
+- `index.ts` : choisit la langue. Partout, on écrit `t.` suivi du nom du texte
 
-`src/ecrans/Zuzu.tsx` (5 humeurs), `Nid.tsx` (4 paliers), `src/images/IconeZuzu.tsx` : la nouvelle mascotte, pas encore branchée. `essai-zuzu.html` et `src/essai/` : la page de test, jamais mise en ligne.
+`src/images/IconeZuzu.tsx` : l'icône. `outils/icones.mjs` en tire les PNG de `public/`.
 
-`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `Loir.tsx` la mascotte, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` les textes.
+`src/ecrans/Zuzu.tsx` (5 humeurs) et `Nid.tsx` (4 paliers) : la nouvelle mascotte, pas encore branchée. `src/images/loir.svg` et `Loir.tsx` : l'ancienne, à supprimer à l'étape 4. `essai-zuzu.html` et `src/essai/` : la page de test (`npm run dev`, puis `/essai-zuzu.html`), jamais mise en ligne.
+
+`src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` la mise en forme des durées, heures et dates.
 
 ## Périmètre V1
 
@@ -129,7 +135,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Ne plus écrire à l'écran** (ces mots restent dans le code et dans ce fichier) : routine → *avant de dormir* ; facteurs → *ma journée d'hier* ; cible → *coucher conseillé*, *lever conseillé* ; objectif → *mon but* ; saisie → *ma nuit* ; tendances → *mes stats* ; efficacité → *temps au lit passé à dormir* ; endormissement → *temps pour t'endormir* ; causes → *raisons* ; occupé → *je faisais autre chose* ; effacer → *supprimer*.
 - Un titre dit ce qu'on trouve dessous. Une aide sous une question seulement si l'on peut se tromper.
 - Tutoiement, jamais de reproche. Une erreur dit ce qui ne va pas, puis quoi faire.
-- Les noms des réponses et des facteurs sont tous dans `format.ts`.
+- Tous les textes sont dans `src/textes/fr.ts`, sauf les conseils (`conseils.ts`), qui restent à côté de leurs sources.
 
 ## Décisions
 
@@ -206,14 +212,13 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Deux mesures seulement** : sommeil et endormissement. Chaque mesure ajoutée augmente le risque de fausse alerte.
 - **« Pas net »** : l'écart est sous 3 erreurs types, variation estimée sur les deux groupes réunis. Mesuré en distribuant les réponses au hasard, avec 9 facteurs (18 comparaisons) : au moins une fausse alerte sur l'écran dans 4 à 7 % des cas, contre plus d'1 fois sur 2 avec le seuil habituel de 2. Ne pas le baisser, et mesurer à nouveau avant d'ajouter un facteur.
 - **Jamais de conseil tiré d'une comparaison** : elle montre un lien, pas une cause.
-- **Textes** : passer par `duree`, `heure`, `pourcent` et `nuitsNotees` (`format.ts`), qui gèrent les espaces insécables et le singulier.
+- **Chiffres** : passer par `duree`, `heure`, `pourcent` (`format.ts`) et `t.formats.nuits`, qui gèrent les espaces insécables et le singulier.
 - **Gestes répétés** : ce qui ne dépend pas de la nuit choisie ne se recalcule pas quand le doigt glisse sur un graphique. Vérifié avec plus de 3 ans de nuits.
 
 ### Mascotte, couleurs et texte (après la V1)
 - **Mascotte** : un loir endormi, roulé en boule, dont la queue forme un croissant de lune. Toujours endormi : il ne réagit jamais aux nuits (ni triste, ni fier), pour ne pas culpabiliser.
 - **Où elle apparaît** : icône, haut d'Aujourd'hui, nuit enregistrée, Tendances sans nuit. Jamais dans le formulaire (vitesse), ni sur une nuit sans sommeil, ni sur l'écran de nuit (lumière).
-- **Couleurs** : tirées de la mascotte et déclarées une seule fois, en haut de `styles.css`. Nuit prune (fonds), crème (texte), abricot (seul accent). La couleur de fond est aussi dans `index.html` et `vite.config.ts` : les changer ensemble.
-- **Graphiques** : couple #cf8540 (occupé) et #7b93ea (endormissement), revérifié pour les daltoniens sur la carte #1f1829.
+- **Couleurs** : déclarées une seule fois, en haut de `styles.css`. La couleur de fond est aussi dans `index.html` et `vite.config.ts` : un test vérifie que les trois sont pareilles. Valeurs : voir « Dozmo ».
 - **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
 - **Nouvelle icône** : visible seulement après réinstallation, ce qui efface les données. Ordre à suivre : sauvegarder, supprimer, réinstaller, restaurer. Les couleurs et les textes, eux, arrivent sans réinstaller.
 
@@ -256,6 +261,18 @@ Demande de l'utilisateur : moins de mots, moins de choix, aucune répétition.
 - **Habitudes comparées** : seuls les écarts nets sont écrits en toutes lettres, avec le nombre de nuits. Les autres tiennent en une ligne, « Pas net, peut-être le hasard ». Tous les chiffres sont dans « Tes habitudes, en chiffres ». Le titre ne dit pas « ce qui change ton sommeil », car un lien ne prouve pas une cause.
 - **Listes de réponses** : les 5 plus fréquentes, en le disant.
 - **Base et sauvegarde version 5** : les nuits ne changent pas. Les fichiers de version 1 à 4 se restaurent toujours.
+
+### Dozmo (en cours)
+Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un ton. Remplace « toujours endormi » plus haut dès l'étape 4.
+- **Ne jamais renommer** : la base `sommeil`, la clé `sommeil-brouillons`, le champ `application: 'sommeil'` des sauvegardes, l'adresse du site. Sinon, les nuits deviennent introuvables. Un test le vérifie.
+- **Fichiers exportés** : `dozmo-….json` et `dozmo-….csv`. Les anciens `sommeil-….json` se restaurent toujours, car le nom du fichier n'est pas vérifié.
+- **Slogan** : « Sleep well. Wake up proud. », en anglais. Seulement à l'accueil avant la première nuit et en bas de Réglages, jamais à côté d'une nuit notée.
+- **Couleurs** : fond #12162b, carte #1d2340, texte #f3ebdd, accent #f6d98b avec texte #12162b (choix de l'utilisateur). Contraste minimum mesuré : 7,5, et 4,7 sur l'écran de nuit.
+- **Graphiques** : orange #cf8540 et bleu #7b93ea inchangés. Gris #74738a : le plus éloigné des deux, aussi pour les daltoniens. Un gris plus chaud se confond avec l'orange.
+- **Conseils de santé** : jamais dits par Zuzu, et gardés dans `conseils.ts`. Il y aura donc deux fichiers à traduire.
+- **Écran de nuit** : 31 mots au lieu de 43, sans rien dire de plus que le conseil « se-relever ».
+- **Réglages** : 1,09 écran à cause du slogan, seul à dépasser. Les autres longueurs n'ont pas changé.
+- **Décidé pour l'étape 4** : qualité sans réponse = Zuzu calme, sans commentaire ; il bâille de la fin des écrans au coucher conseillé, puis dort sans rien dire ; nid calculé avec le nombre de nuits, sans changer la base ni afficher « plus que 3 nuits » ; sur l'écran de nuit, une silhouette immobile.
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

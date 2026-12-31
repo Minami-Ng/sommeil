@@ -2,6 +2,7 @@
 // axes, dates, et lecture d'une nuit au doigt, à la souris ou au clavier.
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { t } from '../textes';
 
 const MARGE = { gauche: 38, droite: 4, haut: 14, bas: 22 };
 const BARRE_MAX = 24;
@@ -91,7 +92,7 @@ export function Graphique(props: {
       className="graphique"
       tabIndex={0}
       role="group"
-      aria-label={`${props.nom}. Flèches gauche et droite pour lire chaque nuit.`}
+      aria-label={t.stats.fleches(props.nom)}
       style={{ height: hauteur }}
       onClick={(ev) => toucher(ev.clientX)}
       onPointerDown={(ev) => {

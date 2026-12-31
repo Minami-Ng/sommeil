@@ -5,9 +5,10 @@ import { NUITS_PROCHES_REQUISES, PAS } from '../domaine/plan';
 import { conseilDuSoir, heureSansEcran, type PlanDuSoir } from '../domaine/soir';
 import type { DateLocale, Heure } from '../domaine/types';
 import type { Contenu } from '../donnees/sauvegarde';
-import { ListeDeSources } from './champs';
+import { t } from '../textes';
+import { ListeDeSources, Riche, Slogan } from './champs';
 import { Loir } from './Loir';
-import { dateDuJour, duree, heure, nuitsNotees } from './format';
+import { dateDuJour, duree, heure } from './format';
 
 interface Props extends Contenu {
   jour: DateLocale;
@@ -28,41 +29,45 @@ export function Aujourdhui(props: Props) {
     <>
       <header className="avec-loir">
         <div>
+          <p className="marque">{t.app.nom}</p>
           <h1>{dateDuJour(jour)}</h1>
-          {nuit && <p>{estDormie(nuit) ? <>Tu as dormi {duree(tempsDeSommeil(nuit))}</> : 'Nuit sans sommeil'}</p>}
+          {nuit && <p>{estDormie(nuit) ? t.aujourdhui.dormi(duree(tempsDeSommeil(nuit))) : t.aujourdhui.sansSommeil}</p>}
         </div>
         <Loir />
       </header>
       {nuits.length === 0 ? (
-        <Bienvenue saisir={saisir} />
+        <>
+          <Bienvenue saisir={saisir} />
+          <Slogan />
+        </>
       ) : (
         <>
           {/* La nuit seulement, et tout en haut : il doit se trouver sans chercher. */}
           {estLaNuit && (
             <button type="button" className="lien" onClick={ouvrirEcranDeNuit}>
-              Je n'arrive pas à dormir
+              {t.aujourdhui.pasDeSommeil}
             </button>
           )}
           {!nuit && (
             <section className="carte">
-              <h2>Comment as-tu dormi ?</h2>
+              <h2>{t.aujourdhui.commentDormi}</h2>
               <button type="button" className="principal" onClick={saisir}>
-                Noter ma nuit
+                {t.aujourdhui.noter}
               </button>
             </section>
           )}
           <section className="carte">
-            <h2>Ce soir</h2>
+            <h2>{t.aujourdhui.ceSoir}</h2>
             {plan.etat === 'sans-but' && (
               <>
-                <p>À quelle heure veux-tu dormir ?</p>
+                <p>{t.aujourdhui.quelleHeure}</p>
                 <button type="button" className={nuit ? 'principal' : ''} onClick={ouvrirReglages}>
-                  Choisir mon heure
+                  {t.aujourdhui.choisirHeure}
                 </button>
               </>
             )}
             {plan.etat === 'trop-peu-de-nuits' && (
-              <p>Note encore {nuitsNotees(plan.nuitsManquantes)} pour avoir ton heure de coucher.</p>
+              <p>{t.aujourdhui.encoreDesNuits(plan.nuitsManquantes)}</p>
             )}
             {plan.etat === 'pret' && (
               <CeSoir
@@ -84,41 +89,34 @@ export function Aujourdhui(props: Props) {
 function Bienvenue({ saisir }: { saisir: () => void }) {
   return (
     <section className="carte">
-      <h2>Bienvenue !</h2>
-      <p>Le matin, note ta nuit en moins d'une minute.</p>
-      <p>Le soir, vois à quelle heure te coucher.</p>
+      <h2>{t.aujourdhui.bienvenue}</h2>
+      <p>{t.aujourdhui.bienvenueMatin}</p>
+      <p>{t.aujourdhui.bienvenueSoir}</p>
       <button type="button" className="principal" onClick={saisir}>
-        Noter ma première nuit
+        {t.aujourdhui.noterPremiere}
       </button>
     </section>
   );
 }
 
-/** Les autres conseils répéteraient les deux heures déjà affichées : ils restent dans « Pourquoi ? ». */
-const CONSEILS_EN_PLUS: Partial<Record<IdConseil, string>> = {
-  'attendre-sommeil': 'Va au lit seulement quand tu as sommeil.',
-  'lever-regulier': 'Mets ton réveil à la même heure chaque jour.',
-  'telephone-hors-du-lit': 'Pose ton téléphone loin du lit.',
-};
-
 function CeSoir({ plan, conseil, sansEcran, but }: { plan: Pret; conseil: IdConseil; sansEcran: Heure; but: Heure }) {
   const { coucher } = plan.cible;
-  const enPlus = CONSEILS_EN_PLUS[conseil];
+  const enPlus = t.aujourdhui.conseilsEnPlus[conseil];
   return (
     <>
       <div>
-        <p>Au lit, lumière éteinte</p>
+        <p>{t.aujourdhui.coucher}</p>
         <p className="grand accueil soir">{heure(coucher)}</p>
       </div>
       <p>
-        Écrans éteints à <b>{heure(sansEcran)}</b>
+        <Riche>{t.aujourdhui.ecransEteints(heure(sansEcran))}</Riche>
       </p>
       {enPlus && <p>{enPlus}</p>}
       <details className="pourquoi">
-        <summary>Pourquoi ?</summary>
+        <summary>{t.aujourdhui.pourquoi}</summary>
         <p>
           {expliquer(plan)}
-          {coucher !== but && ` Ton but : ${heure(but)}, par étapes de ${PAS} min.`}
+          {coucher !== but && t.aujourdhui.parEtapes(heure(but), PAS)}
         </p>
         <p>{CONSEILS[conseil].pourquoi}</p>
         <ListeDeSources sources={CONSEILS[conseil].sources} />
@@ -129,24 +127,24 @@ function CeSoir({ plan, conseil, sansEcran, but }: { plan: Pret; conseil: IdCons
 
 /** Dit en une phrase d'où vient l'heure, avec les chiffres qui ont servi. */
 function expliquer({ decision }: Pret): string {
-  if (!decision) return 'On part de tes heures des 7 derniers jours.';
+  if (!decision) return t.plan.premierSoir;
   const { bilan, raison } = decision;
-  const moyen = bilan.coucherMoyen && heure(bilan.coucherMoyen);
+  const moyen = () => heure(bilan.coucherMoyen!);
   switch (raison) {
     case 'but-atteint':
-      return "C'est l'heure que tu as choisie.";
+      return t.plan.butAtteint;
     case 'coucher-avance':
-      return `C'est un peu plus tôt que ta moyenne des 7 derniers jours : ${moyen}.`;
+      return t.plan.coucherAvance(moyen());
     case 'endormissement-long':
-      return `Tu mets environ ${duree(bilan.endormissementMoyen!)} à t'endormir. On n'avance pas l'heure pour l'instant.`;
+      return t.plan.endormissementLong(duree(bilan.endormissementMoyen!));
     case 'palier-en-cours':
-      return "On garde la même heure pendant 7 nuits, le temps de t'y habituer.";
+      return t.plan.palierEnCours;
     case 'cible-pas-tenue':
-      return `${nuitsNotees(bilan.nuitsProches)} sur ${bilan.nuitsDormies} ${bilan.nuitsProches > 1 ? 'étaient proches' : 'était proche'} de cette heure. À partir de ${NUITS_PROCHES_REQUISES}, on avancera un peu.`;
+      return t.plan.pasTenue(bilan.nuitsProches, bilan.nuitsDormies, NUITS_PROCHES_REQUISES);
     case 'coucher-moyen-trop-tard':
-      return `En moyenne, tu éteins à ${moyen}. On garde cette heure, le temps de t'en rapprocher.`;
+      return t.plan.tropTard(moyen());
     case 'pas-assez-de-nuits':
-      return 'Il faut au moins 4 nuits notées sur 7 jours. En attendant, on garde la même heure.';
+      return t.plan.pasAssezDeNuits;
   }
 }
 
@@ -154,14 +152,14 @@ function Consulter({ raisons }: { raisons: IdConseil[] }) {
   if (raisons.length === 0) return null;
   return (
     <section className="carte">
-      <h2>Parles-en à un médecin</h2>
+      <h2>{t.aujourdhui.medecin}</h2>
       {raisons.map((id) => (
         <div key={id}>
           <p>{CONSEILS[id].pourquoi}</p>
           <ListeDeSources sources={CONSEILS[id].sources} />
         </div>
       ))}
-      <p className="discret">Cette app ne remplace pas un médecin.</p>
+      <p className="discret">{t.aujourdhui.pasUnMedecin}</p>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { Tete } from '../ecrans/Zuzu';
 
 /** L'icône de l'app : un carré plein, car l'iPhone arrondit les coins lui-même. */
-export function IconeZuzu({ endormi = false }: { endormi?: boolean }) {
+export function IconeZuzu() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
       <linearGradient id="nuit" x2="0" y2="1">
@@ -9,8 +9,8 @@ export function IconeZuzu({ endormi = false }: { endormi?: boolean }) {
         <stop offset="1" stopColor="#12162b" />
       </linearGradient>
       <rect width="512" height="512" fill="url(#nuit)" />
-      <g transform="translate(236 312) scale(2.3)">
-        <Tete yeux={endormi ? 'fermes' : 'ouverts'} bouche={endormi ? 'douce' : 'sourire'} />
+      <g transform="translate(234 306) scale(2.15)">
+        <Tete yeux="ouverts" bouche="sourire" />
       </g>
     </svg>
   );

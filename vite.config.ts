@@ -20,15 +20,15 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
       },
       manifest: {
-        name: 'Sommeil',
-        short_name: 'Sommeil',
+        name: 'Dozmo',
+        short_name: 'Dozmo',
         description: 'Journal de sommeil personnel',
         lang: 'fr',
         display: 'standalone',
         start_url: './',
         scope: './',
-        background_color: '#14101b',
-        theme_color: '#14101b',
+        background_color: '#12162b',
+        theme_color: '#12162b',
         icons: [
           { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },
@@ -37,5 +37,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts'] },
+  // `css` : pour qu'un test puisse lire les couleurs de styles.css.
+  test: { include: ['src/**/*.test.ts'], css: true },
 });

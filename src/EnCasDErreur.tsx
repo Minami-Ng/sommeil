@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { t } from './textes';
 
 /** Évite l'écran vide si la base ne s'ouvre pas ou si l'affichage plante. */
 export class EnCasDErreur extends Component<{ children: ReactNode }, { erreur: Error | null }> {
@@ -12,9 +13,9 @@ export class EnCasDErreur extends Component<{ children: ReactNode }, { erreur: E
     if (!this.state.erreur) return this.props.children;
     return (
       <main>
-        <h1>L'app n'a pas pu s'ouvrir</h1>
-        <p>Tes nuits n'ont pas été effacées. Ferme l'app puis ouvre-la de nouveau.</p>
-        <p className="discret">Détail technique : {this.state.erreur.message}</p>
+        <h1>{t.panne.titre}</h1>
+        <p>{t.panne.quoiFaire}</p>
+        <p className="discret">{t.panne.detail(this.state.erreur.message)}</p>
       </main>
     );
   }

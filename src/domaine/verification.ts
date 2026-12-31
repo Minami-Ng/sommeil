@@ -2,6 +2,7 @@
 // - 'erreur' : la nuit est impossible, elle fausserait les calculs.
 // - 'a-verifier' : la nuit est possible mais surprenante, on peut enregistrer quand même.
 
+import { t } from '../textes';
 import { etatContradictoire } from './activites';
 import { placerNuit, tempsDeSommeil } from './calculs';
 import { dateValide, dureeEnMinutes, fuseauValide, heureValide } from './temps';
@@ -23,40 +24,40 @@ export function verifierNuit(nuit: Nuit, aujourdhui: DateLocale): Probleme[] {
   const erreur = (champ: string, message: string) =>
     problemes.push({ gravite: 'erreur', champ, message });
 
-  if (!dateValide(nuit.dateReveil)) erreur('dateReveil', "Cette date n'existe pas.");
-  else if (nuit.dateReveil > aujourdhui) erreur('dateReveil', 'Cette date est dans le futur.');
-  if (!fuseauValide(nuit.fuseau)) erreur('fuseau', 'Fuseau horaire inconnu.');
+  if (!dateValide(nuit.dateReveil)) erreur('dateReveil', t.verification.dateInexistante);
+  else if (nuit.dateReveil > aujourdhui) erreur('dateReveil', t.verification.dateFuture);
+  if (!fuseauValide(nuit.fuseau)) erreur('fuseau', t.verification.fuseau);
 
   if (nuit.qualite !== null && !(entierPositif(nuit.qualite) && nuit.qualite >= 1 && nuit.qualite <= 5)) {
-    erreur('qualite', 'La qualité va de 1 à 5.');
+    erreur('qualite', t.verification.qualite);
   }
   // Impossible depuis le formulaire. Protège contre une sauvegarde modifiée à la main.
   const rienTropAccompagne = (champ: string, reponses: readonly string[]) => {
     if (reponses.includes('rien') && reponses.length > 1) {
-      erreur(champ, 'Choisis « Rien » tout seul, ou d’autres réponses sans « Rien ».');
+      erreur(champ, t.verification.rienAccompagne);
     }
   };
   rienTropAccompagne('avantLit', nuit.avantLit);
   rienTropAccompagne('causes', nuit.causes);
-  if (etatContradictoire(nuit.etats)) erreur('etats', 'Choisis « J’avais sommeil » ou « Pas sommeil », pas les deux.');
+  if (etatContradictoire(nuit.etats)) erreur('etats', t.verification.etatsContraires);
   for (const champ of ['dernierCafe', 'sport'] as const) {
     const valeur = nuit.facteurs[champ];
     if (valeur !== null && valeur !== 'aucun' && !heureValide(valeur)) {
-      erreur(champ, "Cette heure n'est pas valide.");
+      erreur(champ, t.verification.heure);
     }
   }
   const sieste = nuit.facteurs.siesteMinutes;
-  if (sieste !== null && !entierPositif(sieste)) erreur('siesteMinutes', 'Écris un nombre de minutes.');
+  if (sieste !== null && !entierPositif(sieste)) erreur('siesteMinutes', t.verification.minutes);
 
   if (nuit.type === 'dormie') {
     for (const champ of ['miseAuLit', 'essaiDormir', 'reveilFinal', 'sortieDuLit'] as const) {
-      if (!heureValide(nuit[champ])) erreur(champ, "Cette heure n'est pas valide.");
+      if (!heureValide(nuit[champ])) erreur(champ, t.verification.heure);
     }
     for (const champ of ['minutesEndormissement', 'nombreReveils', 'minutesReveils'] as const) {
-      if (!entierPositif(nuit[champ])) erreur(champ, 'Écris un nombre entier, 0 ou plus.');
+      if (!entierPositif(nuit[champ])) erreur(champ, t.verification.nombre);
     }
     if (nuit.nombreReveils === 0 && nuit.minutesReveils > 0) {
-      erreur('nombreReveils', 'Tu as noté des minutes sans dormir, mais aucun réveil.');
+      erreur('nombreReveils', t.verification.minutesSansReveil);
     }
     for (const champ of ['auLit', 'apresReveil', 'raisonsLever'] as const) rienTropAccompagne(champ, nuit[champ]);
     // L'ordre des heures ne se vérifie que si chaque champ est déjà valide.
@@ -76,21 +77,21 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
     problemes.push({
       gravite: 'erreur',
       champ: 'essaiDormir',
-      message: '« Lumière éteinte » est avant « Au lit ». Vérifie ces deux heures.',
+      message: t.verification.eteintAvantLit,
     });
   }
   if (dureeEnMinutes(essaiDormir, reveilFinal) > ECART_MAX_NUIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'reveilFinal',
-      message: '« Réveil » est avant « Lumière éteinte ». Vérifie ces deux heures.',
+      message: t.verification.reveilAvantEteint,
     });
   }
   if (dureeEnMinutes(reveilFinal, sortieDuLit) > ECART_MAX_AU_LIT) {
     problemes.push({
       gravite: 'erreur',
       champ: 'sortieDuLit',
-      message: '« Debout » est avant « Réveil ». Vérifie ces deux heures.',
+      message: t.verification.deboutAvantReveil,
     });
   }
   if (problemes.length > 0) return problemes;
@@ -101,7 +102,7 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
       {
         gravite: 'erreur',
         champ: 'minutesEndormissement',
-        message: 'Tu as noté plus de minutes sans dormir que la nuit n’en compte. Vérifie les minutes et les heures.',
+        message: t.verification.tropDeMinutes,
       },
     ];
   }
@@ -110,7 +111,7 @@ function verifierOrdre(nuit: NuitDormie): Probleme[] {
       {
         gravite: 'a-verifier',
         champ: 'essaiDormir',
-        message: 'Ça fait plus de 14 heures de sommeil. Les heures sont-elles bonnes ?',
+        message: t.verification.sommeilTresLong,
       },
     ];
   }

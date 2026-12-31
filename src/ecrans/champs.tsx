@@ -3,6 +3,22 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { Source } from '../domaine/conseils';
 import type { Heure } from '../domaine/types';
+import { t } from '../textes';
+
+/** Un texte où **deux étoiles** mettent en gras. */
+export function Riche({ children }: { children: string }) {
+  return children.split('**').map((morceau, i) => (i % 2 ? <b key={i}>{morceau}</b> : morceau));
+}
+
+/** Le slogan. Loin des nuits notées : « Wake up proud » tomberait mal après une mauvaise nuit. */
+export function Slogan({ avecNom = false }: { avecNom?: boolean }) {
+  return (
+    <p className="slogan">
+      {avecNom && <b>{t.app.nom} </b>}
+      <span lang="en">{t.app.slogan}</span>
+    </p>
+  );
+}
 
 export function Puce(props: { active: boolean; onClick: () => void; children: ReactNode; label?: string }) {
   return (
@@ -58,7 +74,7 @@ export function LigneHeure(props: {
 export function ListeDeSources({ sources }: { sources: readonly Source[] }) {
   return (
     <p className="discret">
-      {sources.length > 1 ? 'Sources : ' : 'Source : '}
+      {sources.length > 1 ? t.commun.sources : t.commun.source}
       {sources.map((s, i) => (
         <span key={s.url}>
           {i > 0 && ' ; '}
@@ -129,11 +145,11 @@ export function ChoixNombre(props: {
           onChange(null);
         }}
       >
-        Autre
+        {t.commun.autreNombre}
       </Puce>
       {saisieLibre && (
         <label className="ligne">
-          <span>Combien ? ({unite})</span>
+          <span>{t.commun.combien(unite)}</span>
           <input
             type="number"
             inputMode="numeric"
@@ -168,10 +184,10 @@ export function OuiNon(props: {
         </div>
         <div className="cote-a-cote">
           <Puce active={valeur === false} onClick={() => onChange(valeur === false ? null : false)}>
-            Non
+            {t.commun.non}
           </Puce>
           <Puce active={valeur === true} onClick={() => onChange(valeur === true ? null : true)}>
-            Oui
+            {t.commun.oui}
           </Puce>
         </div>
       </div>

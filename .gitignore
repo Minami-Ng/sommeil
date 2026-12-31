@@ -6,4 +6,5 @@ dist/
 # Données personnelles : aucun export de l'app ne doit entrer dans le dépôt
 *.csv
 sommeil-*.json
+dozmo-*.json
 exports/

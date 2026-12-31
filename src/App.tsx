@@ -9,14 +9,14 @@ import { Reglages } from './ecrans/Reglages';
 import { Saisie } from './ecrans/Saisie';
 import { Tendances } from './ecrans/Tendances';
 import { useMoment } from './ecrans/useMoment';
+import { t } from './textes';
 
 const ONGLETS = [
-  { id: 'aujourdhui', nom: "Aujourd'hui", dessin: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
-  { id: 'saisie', nom: 'Ma nuit', dessin: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' },
-  { id: 'tendances', nom: 'Mes stats', dessin: 'M5 20v-7M12 20V5M19 20V9' },
+  { id: 'aujourdhui', dessin: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
+  { id: 'saisie', dessin: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' },
+  { id: 'tendances', dessin: 'M5 20v-7M12 20V5M19 20V9' },
   {
     id: 'reglages',
-    nom: 'Réglages',
     dessin: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   },
 ] as const;
@@ -66,13 +66,13 @@ export function App() {
         {contenu && onglet === 'tendances' && <Tendances {...contenu} jour={jour} />}
         {contenu && plan && onglet === 'reglages' && <Reglages {...contenu} aujourdhui={aujourdhui} jour={jour} plan={plan} />}
       </main>
-      <nav aria-label="Écrans">
-        {ONGLETS.map(({ id, nom, dessin }) => (
+      <nav aria-label={t.menu.nom}>
+        {ONGLETS.map(({ id, dessin }) => (
           <button key={id} type="button" aria-current={onglet === id ? 'page' : undefined} onClick={() => aller(id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={dessin} />
             </svg>
-            {nom}
+            {t.menu[id]}
           </button>
         ))}
       </nav>
