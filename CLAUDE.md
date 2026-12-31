@@ -5,6 +5,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 **Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
+**En cours, sur la branche `dozmo` : l'app devient « Dozmo », avec Zuzu le loir. Étape 2 sur 5 : dessins à valider sur la page de test (`npm run dev`, puis `/essai-zuzu.html`). L'app elle-même n'a pas encore changé. Ne jamais renommer la base `sommeil`, les clés de stockage, ni l'adresse du site.**
+
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
 - Avancer étape par étape. À la fin de chacune : lancer les tests, dire comment vérifier soi-même, faire un commit, puis attendre l'accord.
@@ -62,6 +64,8 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 - `fichier.ts` : partage sur téléphone, téléchargement sur ordinateur
 
 `src/images/loir.svg` : la mascotte, seule source du dessin (icône et écrans). `outils/icones.mjs` en tire les PNG de `public/`.
+
+`src/ecrans/Zuzu.tsx` (5 humeurs), `Nid.tsx` (4 paliers), `src/images/IconeZuzu.tsx` : la nouvelle mascotte, pas encore branchée. `essai-zuzu.html` et `src/essai/` : la page de test, jamais mise en ligne.
 
 `src/ecrans/` : l'affichage React. `champs.tsx` contient les briques communes, `Loir.tsx` la mascotte, `graphiques.tsx` le cadre des graphiques (SVG, sans bibliothèque), `format.ts` les textes.
 

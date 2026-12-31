@@ -1,0 +1,18 @@
+.zuzu, .nid { display: block; width: 100%; height: auto; }
+.zuzu { overflow: visible; }
+.nid .zuzu { width: 240px; height: 240px; }
+
+/* Des gestes lents, qui s'arrêtent d'eux-mêmes. Aucun si l'iPhone demande de réduire les animations. */
+@media (prefers-reduced-motion: no-preference) {
+  .zuzu-respire, .zuzu-etire, .zuzu-baille, .zuzu-vapeur { transform-box: fill-box; transform-origin: center bottom; }
+  .zuzu-respire { animation: zuzu-respire 5s ease-in-out 4; }
+  .zuzu-etire { animation: zuzu-etire 2.4s ease-in-out 0.3s 1; }
+  .zuzu-baille { transform-origin: center top; animation: zuzu-baille 3s ease-in-out 1; }
+  .zuzu-vapeur { animation: zuzu-vapeur 4s ease-in-out 4; }
+  /* Sur l'écran de nuit, rien ne bouge. */
+  .zuzu-sombre * { animation: none; }
+}
+@keyframes zuzu-respire { 50% { transform: scale(1.012, 1.035); } }
+@keyframes zuzu-etire { 30% { transform: scale(1.04, 0.95); } 65% { transform: scale(0.97, 1.05); } }
+@keyframes zuzu-baille { 0%, 15% { transform: scale(0.5, 0.25); } 60% { transform: scale(1.08, 1.15); } }
+@keyframes zuzu-vapeur { 0% { opacity: 0.2; transform: translateY(5px); } 50% { opacity: 1; } 100% { opacity: 0.2; transform: translateY(-5px); } }
