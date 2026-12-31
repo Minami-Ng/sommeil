@@ -7,7 +7,7 @@ La simplicité passe avant le nombre de fonctions. Objectif : saisir une nuit en
 
 **Étape 7 terminée : comparaison des facteurs et finitions. Les 7 étapes de la V1 sont faites. Après la V1 : mascotte, couleurs, typographie, textes simples, raisons détaillées, activités du soir et du matin, simplification des quatre écrans. Rien d'autre à construire sans demande de l'utilisateur. App en ligne : https://minami-ng.github.io/sommeil/**
 
-**L'app s'appelle « Dozmo », avec Zuzu le loir. En ligne depuis le 31 décembre 2026. Reste : le test sur l'iPhone par l'utilisateur, puis la nouvelle icône.**
+**L'app s'appelle « Dozmo », avec Zuzu le loir. En ligne depuis le 31 décembre 2026. Les 5 étapes de Dozmo sont terminées, et l'utilisateur a vérifié sur son iPhone : Zuzu, la nouvelle icône et ses nuits sont là. Rien d'autre à construire sans sa demande.**
 
 ## Façon de travailler
 - Répondre en français simple. Expliquer chaque terme technique à sa première apparition.
@@ -220,7 +220,7 @@ Français, thème sombre, peu lumineux, gros boutons utilisables d'une main, con
 - **Mascotte** : Zuzu le loir, voir « Dozmo ». Jamais dans le formulaire (vitesse).
 - **Couleurs** : déclarées une seule fois, en haut de `styles.css`. La couleur de fond est aussi dans `index.html` et `vite.config.ts` : un test vérifie que les trois sont pareilles. Valeurs : voir « Dozmo ».
 - **Texte** : police arrondie de l'iPhone (`ui-rounded`) pour les titres, les chiffres et les boutons, police du système ailleurs. Rien à télécharger. Sur un PC, elle est remplacée par la police habituelle : la juger sur l'iPhone.
-- **Nouvelle icône et nouveau nom sous l'icône** : visibles seulement en réinstallant. Supprimer l'app efface ses données. Ordre à suivre : sauvegarder, installer la nouvelle à côté de l'ancienne, restaurer, comparer, et supprimer l'ancienne en dernier (deux icônes côte à côte : à confirmer sur l'iPhone). Dans Safari, ouvrir le site deux fois avant de l'ajouter : la première fois, il montre encore l'ancienne version, avec l'ancienne icône. Les couleurs et les textes, eux, arrivent sans réinstaller.
+- **Nouvelle icône et nouveau nom sous l'icône** : visibles seulement en réinstallant. Supprimer l'app efface ses données. Ordre à suivre : sauvegarder, installer la nouvelle à côté de l'ancienne, restaurer, comparer, et supprimer l'ancienne en dernier. Icône changée et nuits retrouvées sur l'iPhone de l'utilisateur le 31 décembre 2026. Dans Safari, ouvrir le site deux fois avant de l'ajouter : la première fois, il montre encore l'ancienne version, avec l'ancienne icône. Les couleurs et les textes, eux, arrivent sans réinstaller.
 
 ### Textes simples (après la V1)
 - **Les données ne changent pas** : mêmes champs, mêmes colonnes CSV, même format de sauvegarde. La qualité reste de 1 à 5, affichée de « Très mal » à « Très bien ».
@@ -263,7 +263,7 @@ Demande de l'utilisateur : moins de mots, moins de choix, aucune répétition.
 - **Listes de réponses** : les 5 plus fréquentes, en le disant.
 - **Base et sauvegarde version 5** : les nuits ne changent pas. Les fichiers de version 1 à 4 se restaurent toujours.
 
-### Dozmo (en cours)
+### Dozmo (après la V1)
 Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un ton.
 - **Ne jamais renommer** : la base `sommeil`, la clé `sommeil-brouillons`, le champ `application: 'sommeil'` des sauvegardes, l'adresse du site. Sinon, les nuits deviennent introuvables. Un test le vérifie.
 - **Fichiers exportés** : `dozmo-….json` et `dozmo-….csv`. Les anciens `sommeil-….json` se restaurent toujours, car le nom du fichier n'est pas vérifié.
