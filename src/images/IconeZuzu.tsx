@@ -28,12 +28,10 @@ export function IconeZuzu() {
         <Etoile x={178} y={36} r={22} c={c} />
       </g>
       <Etoile x={278} y={60} r={32} c={c} />
-      <path d={BORD} fill="none" stroke={c.revers} strokeWidth="60" />
-      {/* Le bout du bonnet retombe devant, avec son pompon. */}
-      <g>
-        <path d="M300-10C360 20 400 70 408 190L476 196C500 120 500 40 440-10Z" fill="#3a4b8f" />
-        <circle cx="440" cy="196" r="46" fill={c.etoile} />
+      <g transform="rotate(10 404 44)">
+        <Etoile x={404} y={44} r={24} c={c} />
       </g>
+      <path d={BORD} fill="none" stroke={c.revers} strokeWidth="60" />
     </svg>
   );
 }

@@ -270,7 +270,7 @@ Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un to
 - **Slogan** : « Sleep well. Wake up proud. », en anglais. Seulement à l'accueil avant la première nuit et en bas de Réglages, jamais à côté d'une nuit notée.
 - **Couleurs** : fond #12162b, carte #1d2340, texte #f3ebdd, accent #f6d98b avec texte #12162b (choix de l'utilisateur). Contraste minimum mesuré : 7,5, et 4,7 sur l'écran de nuit.
 - **Graphiques** : orange #cf8540 et bleu #7b93ea inchangés. Gris #74738a : le plus éloigné des deux, aussi pour les daltoniens. Un gris plus chaud se confond avec l'orange.
-- **Icône** : la tête de Zuzu en très gros plan, qui remplit le carré et déborde sur les côtés, à la demande de l'utilisateur. Elle reprend les yeux, le nez, la bouche et les couleurs de `Zuzu.tsx`. Ne pas y aligner trois étoiles, la plus grosse au milieu : cela ressemble à une note.
+- **Icône** : la tête de Zuzu en très gros plan, qui remplit le carré et déborde sur les côtés, à la demande de l'utilisateur, qui l'a choisie sans pompon. Elle reprend les yeux, le nez, la bouche et les couleurs de `Zuzu.tsx`. Ne pas y aligner trois étoiles, la plus grosse au milieu : cela ressemble à une note.
 - **Conseils de santé** : jamais dits par Zuzu, et gardés dans `conseils.ts`. Il y aura donc deux fichiers à traduire.
 - **Écran de nuit** : 31 mots au lieu de 43, sans rien dire de plus que le conseil « se-relever ».
 - **Réglages** : 1,09 écran à cause du slogan, seul à dépasser. Les autres longueurs n'ont pas changé.
