@@ -237,6 +237,7 @@ Remplace les « raisons détaillées » (« Qu'est-ce qui a retardé ton sommeil
 - **Obligation du matin** : le sommeil change beaucoup entre jours de travail et jours libres ([Roenneberg 2003](https://pubmed.ncbi.nlm.nih.gov/12568247/)). Le week-end ne suffit pas (vacances, jours fériés). Dans le CSV seulement.
 - **Lu seulement dans les résumés**, plus quelques extraits pour Magalhães. Ces sources justifient les questions, pas des conseils : pour un conseil, suivre la règle de `conseils.ts`.
 - **Pas de question sans objet** : la question « au lit » est cachée si la lumière s'est éteinte aussitôt, ou si l'on s'est levé aussitôt. La réponse « rien » se déduit alors des heures (`activitesAuLit`, `activitesApresReveil`) et ne s'enregistre pas.
+- **« Debout tout de suite »** : choix ajouté le matin le 31 décembre 2026, à la demande de l'utilisateur, pour les jours où il se lève sans traîner ni repousser son alarme alors que les heures laissent quelques minutes. Même valeur `rien`, même sens : rien d'autre ne change. Avant cette date, ces matins-là sont sans réponse, ou notés autrement.
 - **Durée au lit** : jamais demandée, elle se calcule avec les quatre heures.
 - **Écran** : `SUR_ECRAN` dans `types.ts`. « Travail, cours » n'y est pas, car on ne sait pas.
 - **`noteeLe`** : jour de la première saisie, enregistré tout seul. Une nuit notée des jours après est moins sûre.
@@ -279,7 +280,7 @@ Demande de l'utilisateur : un nom, une mascotte qui réagit, des couleurs, un to
 - **Nid** : nombre total de nuits notées (1 feuille, 7 hamac, 21 cabane, 60 palais). Rien n'est enregistré : il ne recule que si l'utilisateur supprime des nuits. Ne jamais afficher combien il en manque, ni annoncer un nouveau nid : ce serait un badge.
 - **Mes stats** : Zuzu tout petit et immobile, les graphiques passent avant. Écran de nuit : presque éteint et immobile.
 - **Gestes** : lents, de 3 à 20 secondes puis plus rien. Aucun avec « Réduire les animations ».
-- **Longueurs** : inchangées, l'accueil tient toujours sur un écran de 812 px.
+- **Longueurs** : l'accueil tient toujours sur un écran de 812 px. Ma nuit passe de 2,5 à 2,57 avec « Debout tout de suite ».
 
 ### À trancher
 - Coucher plus de 30 min AVANT la cible : aujourd'hui « pas proche » (règle appliquée à la lettre). Proposition : le compter comme tenu.

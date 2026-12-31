@@ -27,7 +27,7 @@ export function activitesAuLit(nuit: NuitDormie): AuLit[] {
   return nuit.miseAuLit === nuit.essaiDormir ? ['rien'] : nuit.auLit;
 }
 
-/** Même principe : debout dès le réveil. */
+/** Même principe : debout dès le réveil. « Debout tout de suite » peut aussi se répondre : même sens, même valeur. */
 export function activitesApresReveil(nuit: NuitDormie): ApresReveil[] {
   return nuit.reveilFinal === nuit.sortieDuLit ? ['rien'] : nuit.apresReveil;
 }

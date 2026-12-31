@@ -11,7 +11,7 @@ import {
   retardeParUnEcran,
 } from './activites';
 import { nuit, nuitBlanche } from './fabrique';
-import { AVANT_LIT, FACTEURS_VIDES } from './types';
+import { AVANT_LIT, FACTEURS_VIDES, type ApresReveil } from './types';
 
 const AU_LIT_LONGTEMPS = { miseAuLit: '23:00', essaiDormir: '23:40' };
 
@@ -25,6 +25,13 @@ describe('temps au lit sans dormir', () => {
     const n = nuit({ ...AU_LIT_LONGTEMPS, auLit: ['reseaux'], reveilFinal: '07:00', sortieDuLit: '07:30' });
     expect(activitesAuLit(n)).toEqual(['reseaux']);
     expect(activitesApresReveil(n)).toEqual([]);
+  });
+
+  test('« debout tout de suite » : répondu ou déduit des heures, c’est la même réponse dans les stats', () => {
+    const repondu = nuit({ reveilFinal: '07:00', sortieDuLit: '07:10', apresReveil: ['rien'] });
+    expect(compter([repondu, nuit()].map(activitesApresReveil))).toEqual({ nombreNuits: 2, parReponse: { rien: 2 } });
+    expect(basculer<ApresReveil>(['alarme-repoussee', 'reseaux'], 'rien')).toEqual(['rien']);
+    expect(basculer<ApresReveil>(['rien'], 'alarme-repoussee')).toEqual(['alarme-repoussee']);
   });
 });
 

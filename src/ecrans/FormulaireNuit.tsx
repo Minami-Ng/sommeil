@@ -38,8 +38,8 @@ const NOMBRE_REVEILS = [0, 1, 2, 3] as const;
 // « Rien » en dernier : on lit d'abord les activités. Pas de sous-titres, pour répondre sans faire défiler.
 const AVANT_LE_LIT: readonly AvantLit[] = [...AVANT_LIT.filter((a) => a !== 'rien'), 'rien'];
 const DANS_LE_LIT: readonly AuLit[] = [...AU_LIT.filter((a) => a !== 'rien'), 'rien'];
-/** Sans « rien » : la question n'est posée que si l'on est resté au lit. */
-const AU_REVEIL: readonly ApresReveil[] = [...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre'];
+/** « rien » = « Debout tout de suite » : pour qui se lève sans traîner, même si les heures laissent quelques minutes. */
+const AU_REVEIL: readonly ApresReveil[] = [...ACTIVITES_DU_MATIN, ...MAL_A_SE_LEVER, 'autre', 'rien'];
 
 /** Visibles tout de suite. Les autres sont derrière « Plus ». */
 const COURANTES: ReadonlySet<string> = new Set(['videos', 'reseaux', 'jeux', 'creation', 'lecture', 'rien']);
